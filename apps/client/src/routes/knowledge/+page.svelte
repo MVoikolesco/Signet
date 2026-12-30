@@ -22,11 +22,10 @@
     } from "@proval/types";
     import KnowledgeBulkImportForm from "./KnowledgeBulkImportForm.svelte";
     import KnowledgeEngineCard from "./KnowledgeEngineCard.svelte";
-    import KnowledgeGraphCard from "./KnowledgeGraphCard.svelte";
     import KnowledgeSourceForm from "./KnowledgeSourceForm.svelte";
     import type { PageProps } from "./$types";
 
-    type KnowledgeTab = "files" | "search" | "graph" | "external" | "test";
+    type KnowledgeTab = "files" | "search" | "external" | "test";
 
     const { data }: PageProps = $props();
     const canManage = $derived(canManageKnowledge(data.auth));
@@ -304,8 +303,7 @@
     <div class="space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <Description class="mb-0">
-                Separate tabs for managing your files, search format, note graph, external RAG endpoints, and test
-                queries.
+                Separate tabs for managing your files, search format, external RAG endpoints, and test queries.
             </Description>
             <a
                 href="/api/knowledge/docs"
@@ -345,17 +343,6 @@
                 onclick={() => (activeTab = "search")}>
                 <span class="size-2 rounded-full {searchTabStatusClass}"></span>
                 <span>Search Mode</span>
-            </button>
-            <button
-                type="button"
-                role="tab"
-                aria-selected={activeTab === "graph"}
-                class="flex cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors {activeTab ===
-                'graph'
-                    ? 'border-primary text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'}"
-                onclick={() => (activeTab = "graph")}>
-                <span>Graph</span>
             </button>
             <button
                 type="button"
@@ -619,8 +606,6 @@
                     </div>
                 </Card>
             </div>
-        {:else if activeTab === "graph"}
-            <KnowledgeGraphCard {sourceList} />
         {:else}
             <div class="space-y-4">
                 <p class="text-sm text-muted-foreground">
