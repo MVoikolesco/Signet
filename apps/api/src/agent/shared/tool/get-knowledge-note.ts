@@ -7,7 +7,11 @@ import { UNTRUSTED_WARNING_TOOL_PROMPT } from "../prompt/untrusted-warning.promp
 
 const getKnowledgeNoteInputSchema = z
     .object({
-        path: z.string().trim().min(1).describe("Note path returned by search_knowledge, list_knowledge_note, or linkList."),
+        path: z
+            .string()
+            .trim()
+            .min(1)
+            .describe("Note path returned by search_knowledge, list_knowledge_note, or linkList."),
         source_name: z
             .string()
             .trim()
@@ -43,7 +47,10 @@ export function getKnowledgeNoteTool(
             if (!parsed.success) return { error: z.prettifyError(parsed.error) };
 
             const scopedSourceList = filterSourceByName(sourceList, parsed.data.source_name);
-            if (scopedSourceList.length > 0 && scopedSourceList.every((source) => source.sourceType === "external_rag")) {
+            if (
+                scopedSourceList.length > 0 &&
+                scopedSourceList.every((source) => source.sourceType === "external_rag")
+            ) {
                 return {
                     error: "Full note lookup is only available for internal markdown sources, not external_rag sources. Use search_knowledge instead.",
                 };

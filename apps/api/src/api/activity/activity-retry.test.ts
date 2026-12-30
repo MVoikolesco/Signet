@@ -303,22 +303,20 @@ if (process.env.PROVAL_ACTIVITY_RETRY_TEST_CHILD !== "1") {
 
         it("keeps follow-up mode enabled for comment-triggered manual pull request reviews", async () => {
             runPullRequestReviewMock.mockClear();
-            await db
-                .insert(activityTable)
-                .values({
-                    repositoryId: repository.id,
-                    repositoryPath: "group/repo",
-                    provider: "gitlab",
-                    modelProviderId: modelProvider.id,
-                    modelName: "test-model",
-                    type: "pr_review",
-                    status: "completed",
-                    targetIid: 34,
-                    headSha: "def456abc789",
-                    logVersion: "1",
-                    logs: [],
-                    completedAt: new Date(),
-                });
+            await db.insert(activityTable).values({
+                repositoryId: repository.id,
+                repositoryPath: "group/repo",
+                provider: "gitlab",
+                modelProviderId: modelProvider.id,
+                modelName: "test-model",
+                type: "pr_review",
+                status: "completed",
+                targetIid: 34,
+                headSha: "def456abc789",
+                logVersion: "1",
+                logs: [],
+                completedAt: new Date(),
+            });
             const failedId = await insertFailedActivity({
                 type: "pr_review",
                 targetIid: 34,

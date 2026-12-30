@@ -6,10 +6,7 @@ let schedulerTimer: ReturnType<typeof setInterval> | null = null;
 
 async function tickKnowledgeScheduler(): Promise<void> {
     try {
-        const sourceList = await db
-            .select()
-            .from(knowledgeSourceTable)
-            .where(eq(knowledgeSourceTable.enabled, true));
+        const sourceList = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.enabled, true));
         const nowMs = Date.now();
         for (const source of sourceList) {
             if (source.sourceType === "external_rag") continue;

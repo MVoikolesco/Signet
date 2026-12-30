@@ -10,9 +10,10 @@ type LegacyNoteRow = {
     content: string;
 };
 
-export function initializeKnowledgeStartup(
-    deps: { dbInstance?: typeof db; sqliteClient?: Database } = {},
-): { backfilledNoteCount: number; resetReindexCount: number } {
+export function initializeKnowledgeStartup(deps: { dbInstance?: typeof db; sqliteClient?: Database } = {}): {
+    backfilledNoteCount: number;
+    resetReindexCount: number;
+} {
     const dbInstance = deps.dbInstance ?? db;
     const sqliteClient = deps.sqliteClient ?? dbInstance.$client;
 

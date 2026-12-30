@@ -567,9 +567,7 @@ describe("embedding service", () => {
         expect(first?.configHash).toBe(computeEmbeddingConfigHash("http://embed-a.local/v1", "bge-m3"));
 
         // Changing host invalidates cache lookup
-        await dbInstance
-            .update(schema.knowledgeEngineTable)
-            .set({ customBaseUrl: "http://embed-b.local/v1" });
+        await dbInstance.update(schema.knowledgeEngineTable).set({ customBaseUrl: "http://embed-b.local/v1" });
         const third = await embedQueryText("integration token", {
             dbInstance,
             sqliteClient: sqlite,

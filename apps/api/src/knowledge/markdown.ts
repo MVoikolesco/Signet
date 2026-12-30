@@ -42,7 +42,7 @@ export function extractNoteTitle(relativePath: string, content: string): string 
     const withoutFences = stripCodeBlocks(content);
     for (const line of withoutFences.split(/\r?\n/)) {
         const match = /^#\s+(.+?)\s*#*$/.exec(line.trim());
-        if (match && match[1].trim()) {
+        if (match?.[1]?.trim()) {
             return match[1].trim();
         }
     }
@@ -57,7 +57,7 @@ export function extractRawWikiLinkList(content: string): string[] {
     const withoutFences = stripCodeBlocks(content);
     // Remove inline code spans so examples like `[[foo]]` are ignored
     const withoutInlineCode = withoutFences.replace(/`+[^`\r\n]*`+/g, "");
-    const linkPattern = /\[\[([^\[\]\r\n]+)\]\]/g;
+    const linkPattern = /\[\[([^[\]\r\n]+)\]\]/g;
     const seen = new Set<string>();
     const result: string[] = [];
 
@@ -75,16 +75,8 @@ export function extractRawWikiLinkList(content: string): string[] {
     return result;
 }
 
-export function resolveWikiLinkPath(
-    fromPath: string,
-    rawTarget: string,
-    availablePathSet: Set<string>,
-): string | null {
-    const cleanRaw = rawTarget
-        .split("|")[0]
-        ?.split("#")[0]
-        ?.replace(/\\/g, "/")
-        .trim();
+export function resolveWikiLinkPath(fromPath: string, rawTarget: string, availablePathSet: Set<string>): string | null {
+    const cleanRaw = rawTarget.split("|")[0]?.split("#")[0]?.replace(/\\/g, "/").trim();
     if (!cleanRaw) return null;
 
     const fromNormalized = normalizePosixPath(fromPath);
@@ -146,10 +138,7 @@ function normalizeScopeEntry(entry: string): string {
     return entry.replace(/\\/g, "/").trim().replace(/^\.\//, "").replace(/^\/+/, "").replace(/\/+$/, "");
 }
 
-export function isExcludedDirectoryPath(
-    relativeDirPath: string,
-    excludePathList: string[],
-): boolean {
+export function isExcludedDirectoryPath(relativeDirPath: string, excludePathList: string[]): boolean {
     const normalized = normalizePosixPath(relativeDirPath);
     if (!normalized) return false;
     const segmentList = normalized.split("/");

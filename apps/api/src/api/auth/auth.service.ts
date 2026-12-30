@@ -9,15 +9,17 @@ import db, {
     gt,
     asc,
 } from "@proval/db";
-import type {
-    AuthCredentialInput,
-    AuthMeResponse,
-    InstanceSettingApplyReviewDefaultInput,
-    InstanceSettingApplyReviewDefaultResponse,
-    InstanceSettingResponse,
-    InstanceSettingUpdateInput,
-    InstanceUserPromptUpdateInput,
-    UserResponse,
+import {
+    userRoleValueList,
+    type AuthCredentialInput,
+    type AuthMeResponse,
+    type InstanceSettingApplyReviewDefaultInput,
+    type InstanceSettingApplyReviewDefaultResponse,
+    type InstanceSettingResponse,
+    type InstanceSettingUpdateInput,
+    type InstanceUserPromptUpdateInput,
+    type UserResponse,
+    type UserRole,
 } from "@proval/types";
 import { normalizeUserPrompt } from "../../util/user-prompt.js";
 
@@ -336,6 +338,37 @@ export class AuthService {
             }
         }
         await db.delete(userTable).where(eq(userTable.id, id));
+    }
+
+    public async updateUserRole(id: string, role: UserRole, actorId: string): Promise<UserResponse> {
+        if (!userRoleValueList.includes(role)) {
+            throw new Error("Invalid role");
+        }
+        if (id === actorId) {
+            throw new Error("Cannot change the signed-in user role");
+        }
+        return db.transaction(
+            (tx) => {
+                const user = tx.select().from(userTable).where(eq(userTable.id, id)).get();
+                if (!user) {
+                    throw new Error("User not found");
+                }
+                if (user.role === "admin" && role !== "admin") {
+                    const adminCount =
+                        tx.select({ value: count() }).from(userTable).where(eq(userTable.role, "admin")).get()?.value ??
+                        0;
+                    if (adminCount <= 1) {
+                        throw new Error("Cannot demote the last admin");
+                    }
+                }
+                const updated = tx.update(userTable).set({ role }).where(eq(userTable.id, id)).returning().get();
+                if (!updated) {
+                    throw new Error("User not found");
+                }
+                return toUserResponse(updated);
+            },
+            { behavior: "immediate" },
+        );
     }
 
     public async updateInstanceSetting(input: InstanceSettingUpdateInput): Promise<InstanceSettingResponse> {

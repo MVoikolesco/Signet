@@ -4,11 +4,13 @@
     import Badge from "$lib/components/atom/Badge.svelte";
     import Button from "$lib/components/atom/Button.svelte";
     import Modal from "$lib/components/atom/Modal.svelte";
+    import Select from "$lib/components/atom/Select.svelte";
     import { UserIcon } from "phosphor-svelte";
     import { openConfirm, openAlert } from "$lib/store/modal";
     import fetchApi, { formatTimeAgo } from "$lib/utils";
     import { formatLocalDateOnly } from "$lib/utils/date.js";
-    import type { UserResponse } from "@proval/types";
+    import { userRoleValueList } from "@proval/types";
+    import type { UserResponse, UserRole } from "@proval/types";
     import { SvelteSet } from "svelte/reactivity";
     import type { PageProps } from "./$types";
 
@@ -18,8 +20,15 @@
     const deletingIdSet = new SvelteSet<string>();
     let selectedUser = $state<UserResponse | null>(null);
     let detailModalOpen = $state(false);
+    let isUpdatingRole = $state(false);
+
+    const roleOptionList = userRoleValueList.map((role) => ({
+        value: role,
+        label: role.charAt(0).toUpperCase() + role.slice(1),
+    }));
 
     const adminCount = $derived(userList.filter((user) => user.role === "admin").length);
+    const maintainerCount = $derived(userList.filter((user) => user.role === "maintainer").length);
 
     function formatJoinedLabel(value: string | Date): string {
         const date = value instanceof Date ? value : new Date(value);
@@ -47,6 +56,35 @@
             return true;
         }
         return false;
+    }
+
+    async function onRoleChange(user: UserResponse, nextRole: UserRole) {
+        if (nextRole === user.role || isUpdatingRole || user.id === data.auth.user?.id) {
+            return;
+        }
+        isUpdatingRole = true;
+        try {
+            const response = await fetchApi(`/user/${user.id}/role`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ role: nextRole }),
+            });
+            if (!response.ok) {
+                const body = await response.json().catch(() => ({}));
+                const message = typeof body.error === "string" ? body.error : "Failed to update user role";
+                await openAlert(message);
+                return;
+            }
+            const updated = (await response.json()) as UserResponse;
+            userList = userList.map((row) => (row.id === updated.id ? updated : row));
+            if (selectedUser?.id === updated.id) {
+                selectedUser = updated;
+            }
+        } catch {
+            await openAlert("Failed to update user role");
+        } finally {
+            isUpdatingRole = false;
+        }
     }
 
     async function onDelete(user: UserResponse) {
@@ -80,9 +118,10 @@
 </script>
 
 <DefaultLayout title="User">
-    <div class="mb-4 grid max-w-md grid-cols-2 gap-3">
+    <div class="mb-4 grid max-w-xl grid-cols-3 gap-3">
         <SummaryPannel label="Total User" value={userList.length} />
         <SummaryPannel label="Admin" value={adminCount} />
+        <SummaryPannel label="Maintainer" value={maintainerCount} />
     </div>
 
     {#if userList.length === 0}
@@ -92,21 +131,37 @@
     {:else}
         <div class="space-y-1 surface">
             {#each userList as user (user.id)}
-                <button
-                    type="button"
-                    class="flex w-full cursor-pointer items-center gap-2 rounded-lg bg-muted/50 px-4 py-2.5 text-left transition-colors hover:bg-muted"
-                    onclick={() => openUserDetail(user)}
-                    aria-label={`View ${user.email}`}>
-                    <span
-                        class="flex size-8 shrink-0 items-center justify-center rounded-full bg-card select-none"
-                        aria-hidden="true">
-                        <UserIcon class="size-4 text-muted-foreground" weight="fill" />
-                    </span>
-                    <span class="min-w-0 truncate text-sm text-foreground">{user.email}</span>
-                    {#if user.role === "admin"}
-                        <Badge class="shrink-0 select-none" variant="primary">admin</Badge>
-                    {/if}
-                </button>
+                <div
+                    class="flex w-full items-center justify-between gap-3 rounded-lg bg-muted/50 px-4 py-2.5 transition-colors hover:bg-muted">
+                    <button
+                        type="button"
+                        class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                        onclick={() => openUserDetail(user)}
+                        aria-label={`View ${user.email}`}>
+                        <span
+                            class="flex size-8 shrink-0 items-center justify-center rounded-full bg-card select-none"
+                            aria-hidden="true">
+                            <UserIcon class="size-4 text-muted-foreground" weight="fill" />
+                        </span>
+                        <span class="min-w-0 truncate text-sm text-foreground">{user.email}</span>
+                        {#if user.role === "admin"}
+                            <Badge class="shrink-0 select-none" variant="primary">admin</Badge>
+                        {:else if user.role === "maintainer"}
+                            <Badge class="shrink-0 select-none" variant="warning">maintainer</Badge>
+                        {:else}
+                            <Badge class="shrink-0 select-none">user</Badge>
+                        {/if}
+                    </button>
+                    <div class="w-36 shrink-0">
+                        <Select
+                            options={roleOptionList}
+                            value={user.role}
+                            disabled={user.id === data.auth.user?.id || isUpdatingRole}
+                            onValueChange={(nextRole) => {
+                                void onRoleChange(user, nextRole);
+                            }} />
+                    </div>
+                </div>
             {/each}
         </div>
     {/if}
@@ -125,8 +180,21 @@
                 <p class="min-w-0 truncate text-base font-medium text-foreground">{selectedUser.email}</p>
                 {#if selectedUser.role === "admin"}
                     <Badge class="shrink-0" variant="primary">admin</Badge>
+                {:else if selectedUser.role === "maintainer"}
+                    <Badge class="shrink-0" variant="warning">maintainer</Badge>
                 {/if}
             </div>
+
+            <Select
+                label="Role"
+                options={roleOptionList}
+                value={selectedUser.role}
+                disabled={selectedUser.id === data.auth.user?.id || isUpdatingRole}
+                onValueChange={(nextRole) => {
+                    if (selectedUser) {
+                        void onRoleChange(selectedUser, nextRole);
+                    }
+                }} />
 
             <p class="text-sm text-muted-foreground">{formatJoinedLabel(selectedUser.createdAt)}</p>
             <p class="text-sm text-muted-foreground">

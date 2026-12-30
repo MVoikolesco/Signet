@@ -279,7 +279,7 @@ describe("KnowledgeRetriever", () => {
             chunkIndex: 2,
             headingPath: "Auth > Third",
             content: "alphaToken alphaToken archive details",
-            embedding: vecBlob([0.70, 0.71, 0, 0]),
+            embedding: vecBlob([0.7, 0.71, 0, 0]),
             embeddingModel: model,
             embeddingDimension: 4,
             embeddingConfigHash: configHash,
@@ -292,7 +292,7 @@ describe("KnowledgeRetriever", () => {
             chunkIndex: 0,
             headingPath: "Rotation > Schedule",
             content: "Rotate bearer credentials every ninety days with zero downtime",
-            embedding: vecBlob([0.80, 0.60, 0, 0]),
+            embedding: vecBlob([0.8, 0.6, 0, 0]),
             embeddingModel: model,
             embeddingDimension: 4,
             embeddingConfigHash: configHash,
@@ -305,7 +305,7 @@ describe("KnowledgeRetriever", () => {
             chunkIndex: 0,
             headingPath: "Misc",
             content: "alphaToken legacy footnote",
-            embedding: vecBlob([0.10, 0.99, 0, 0]),
+            embedding: vecBlob([0.1, 0.99, 0, 0]),
             embeddingModel: model,
             embeddingDimension: 4,
             embeddingConfigHash: configHash,
@@ -318,7 +318,7 @@ describe("KnowledgeRetriever", () => {
             chunkIndex: 0,
             headingPath: "Noise",
             content: "Completely unrelated cafeteria lunch schedule",
-            embedding: vecBlob([0.20, 0.98, 0, 0]),
+            embedding: vecBlob([0.2, 0.98, 0, 0]),
             embeddingModel: model,
             embeddingDimension: 4,
             embeddingConfigHash: configHash,
@@ -475,9 +475,7 @@ describe("KnowledgeRetriever", () => {
 
         // Simulate partial reindex where active engine config changed before reindex finished
         clearQueryEmbeddingCache();
-        sqlite
-            .query("UPDATE knowledge_engine SET embedding_model = 'embed-v3' WHERE id = 1")
-            .run();
+        sqlite.query("UPDATE knowledge_engine SET embedding_model = 'embed-v3' WHERE id = 1").run();
 
         let embedCalled = false;
         const partialHitList = await retrieveKnowledge(

@@ -161,7 +161,9 @@ describe("knowledge startup initialization", () => {
         expect(first.resetReindexCount).toBe(0);
 
         const chunkRowList = sqlite
-            .query("SELECT id, note_id, source_id, heading_path, content FROM knowledge_chunk ORDER BY note_id, chunk_index")
+            .query(
+                "SELECT id, note_id, source_id, heading_path, content FROM knowledge_chunk ORDER BY note_id, chunk_index",
+            )
             .all() as { id: number; note_id: number; source_id: number; heading_path: string; content: string }[];
         expect(chunkRowList.length).toBeGreaterThanOrEqual(2);
 
@@ -197,9 +199,10 @@ describe("knowledge startup initialization", () => {
         expect(result.backfilledNoteCount).toBe(0);
         expect(result.resetReindexCount).toBe(1);
 
-        const row = sqlite
-            .query("SELECT reindex_status, reindex_error FROM knowledge_engine WHERE id = 1")
-            .get() as { reindex_status: string; reindex_error: string | null };
+        const row = sqlite.query("SELECT reindex_status, reindex_error FROM knowledge_engine WHERE id = 1").get() as {
+            reindex_status: string;
+            reindex_error: string | null;
+        };
         expect(row.reindex_status).toBe("failed");
         expect(row.reindex_error?.toLowerCase()).toContain("server restart");
 

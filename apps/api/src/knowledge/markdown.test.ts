@@ -18,14 +18,7 @@ describe("knowledge markdown helpers", () => {
     });
 
     it("extracts title from first ATX heading outside code fences and falls back to filename", () => {
-        const content = [
-            "```md",
-            "# Not a heading",
-            "```",
-            "",
-            "# Envio de e-mail com anexo",
-            "Body text",
-        ].join("\n");
+        const content = ["```md", "# Not a heading", "```", "", "# Envio de e-mail com anexo", "Body text"].join("\n");
         expect(extractNoteTitle("project/envio-de-email.md", content)).toBe("Envio de e-mail com anexo");
         expect(extractNoteTitle("project/envio-de-email.md", "No heading here")).toBe("envio-de-email");
     });
@@ -60,13 +53,11 @@ describe("knowledge markdown helpers", () => {
             ),
         ).toBe("domains/licenses/flows/validation-and-release.md");
 
-        expect(
-            resolveWikiLinkPath("00-index.md", "architecture/overview", availablePathSet),
-        ).toBe("architecture/overview.md");
-
-        expect(resolveWikiLinkPath("00-index.md", "licenses", availablePathSet)).toBe(
-            "domains/licenses/licenses.md",
+        expect(resolveWikiLinkPath("00-index.md", "architecture/overview", availablePathSet)).toBe(
+            "architecture/overview.md",
         );
+
+        expect(resolveWikiLinkPath("00-index.md", "licenses", availablePathSet)).toBe("domains/licenses/licenses.md");
 
         expect(resolveWikiLinkPath("00-index.md", "does/not/exist", availablePathSet)).toBeNull();
         expect(resolveWikiLinkPath("00-index.md", "../../../../outside", availablePathSet)).toBeNull();

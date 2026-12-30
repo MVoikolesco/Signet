@@ -63,9 +63,7 @@ export const load: PageLoad = async () => {
     let installationList: GitHubInstallationResponse[] = [];
     if (app) {
         const installationRes = await fetchApi(`/github/app/${app.id}/installation`);
-        installationList = installationRes.ok
-            ? ((await installationRes.json()) as GitHubInstallationResponse[])
-            : [];
+        installationList = installationRes.ok ? ((await installationRes.json()) as GitHubInstallationResponse[]) : [];
     }
 
     const providerOptionList: ProviderOption[] = [

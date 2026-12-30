@@ -84,7 +84,9 @@ function isChangedFileNotFoundError(error: unknown): boolean {
 export async function resolveDiffPosition(
     workspace: Workspace,
     position: DiffPosition,
-): Promise<{ error: string } | { oldPath: string; newPath: string; start: GitDiffLine; end: GitDiffLine; excerpt: string }> {
+): Promise<
+    { error: string } | { oldPath: string; newPath: string; start: GitDiffLine; end: GitDiffLine; excerpt: string }
+> {
     const oldPathInput = position.oldPath ?? position.newPath;
     let startRequest: GitDiffLine;
     let endRequest: GitDiffLine;
@@ -155,7 +157,8 @@ export async function resolveDiffPosition(
     }
 
     const oldPathMismatch = position.oldPath !== undefined && fileDiff.oldPath !== position.oldPath;
-    const newPathMismatch = fileDiff.newPath !== position.newPath && !(fileDiff.deletedFile && oldPathInput === fileDiff.oldPath);
+    const newPathMismatch =
+        fileDiff.newPath !== position.newPath && !(fileDiff.deletedFile && oldPathInput === fileDiff.oldPath);
     if (oldPathMismatch || newPathMismatch) {
         return {
             error: `position paths must match the pull request diff (${fileDiff.oldPath} / ${fileDiff.newPath}).`,

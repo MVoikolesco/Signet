@@ -140,8 +140,7 @@ function applyPerNoteCap(
     const noteCountMap = new Map<string, number>();
 
     for (const hit of sortedList) {
-        const noteKey =
-            hit.noteId != null ? `${hit.sourceId}:note:${hit.noteId}` : `${hit.sourceId}:path:${hit.path}`;
+        const noteKey = hit.noteId != null ? `${hit.sourceId}:note:${hit.noteId}` : `${hit.sourceId}:path:${hit.path}`;
         const count = noteCountMap.get(noteKey) ?? 0;
         if (count < maxPerNote) {
             noteCountMap.set(noteKey, count + 1);
@@ -267,10 +266,7 @@ async function queryInternalVector(
     }
 
     const queryEmbedding = await embedQueryText(query, deps);
-    if (
-        queryEmbedding?.configHash !== endpoint.configHash ||
-        queryEmbedding?.dimension !== expectedDimension
-    ) {
+    if (queryEmbedding?.configHash !== endpoint.configHash || queryEmbedding?.dimension !== expectedDimension) {
         return { hitList: [], attempted: false };
     }
 
@@ -393,11 +389,13 @@ function fuseInternalRrf(
 
     const fusedList = [...entryMap.values()]
         .sort((a, b) => b.score - a.score || a.bestRank - b.bestRank || a.order - b.order)
-        .map((entry): KnowledgeSearchResultResponse => ({
-            ...entry.hit,
-            score: entry.score,
-            matchType: entry.hasFts && entry.hasVector ? "hybrid" : entry.hasFts ? "fts" : "vector",
-        }));
+        .map(
+            (entry): KnowledgeSearchResultResponse => ({
+                ...entry.hit,
+                score: entry.score,
+                matchType: entry.hasFts && entry.hasVector ? "hybrid" : entry.hasFts ? "fts" : "vector",
+            }),
+        );
 
     return applyPerNoteCap(fusedList, limit);
 }
@@ -479,13 +477,7 @@ async function retrieveInternal(
     }
 
     if (internalChannel === "vector_only") {
-        const vectorResult = await queryInternalVector(
-            sqliteClient,
-            internalSourceList,
-            query,
-            candidateLimit,
-            deps,
-        );
+        const vectorResult = await queryInternalVector(sqliteClient, internalSourceList, query, candidateLimit, deps);
         return applyPerNoteCap(vectorResult.hitList, limit);
     }
 
@@ -496,13 +488,7 @@ async function retrieveInternal(
         candidateLimit,
         option.allowOrFallback ?? true,
     );
-    const vectorResult = await queryInternalVector(
-        sqliteClient,
-        internalSourceList,
-        query,
-        candidateLimit,
-        deps,
-    );
+    const vectorResult = await queryInternalVector(sqliteClient, internalSourceList, query, candidateLimit, deps);
     if (!vectorResult.attempted) {
         return applyPerNoteCap(ftsList, limit);
     }
@@ -523,7 +509,7 @@ export async function retrieveKnowledge(
 
     const internalSourceList = activeSourceList.filter((source) => source.sourceType !== "external_rag");
     const externalSourceList =
-        option.includeExternal ?? true
+        (option.includeExternal ?? true)
             ? activeSourceList.filter((source) => source.sourceType === "external_rag")
             : [];
 
@@ -531,7 +517,10 @@ export async function retrieveKnowledge(
         return [];
     }
 
-    const defaultLimit = Math.max(...activeSourceList.map((source) => source.maxSearchResultCount), DEFAULT_SEARCH_LIMIT);
+    const defaultLimit = Math.max(
+        ...activeSourceList.map((source) => source.maxSearchResultCount),
+        DEFAULT_SEARCH_LIMIT,
+    );
     const limit = Math.max(1, Math.min(option.limit ?? defaultLimit, MAX_SEARCH_LIMIT));
     const candidateLimit = Math.max(limit * 4, MIN_CANDIDATE_LIMIT);
     const fetchImpl = option.fetchImpl ?? deps.fetchImpl;

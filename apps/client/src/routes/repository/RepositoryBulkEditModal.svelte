@@ -362,7 +362,9 @@
                 Edit {selectedRepositoryList.length}
                 {selectedRepositoryList.length === 1 ? "repository" : "repositories"}
             </h2>
-            <p class="mt-0.5 truncate text-xs text-muted-foreground" title={selectedRepositoryList.map((r) => r.path).join(", ")}>
+            <p
+                class="mt-0.5 truncate text-xs text-muted-foreground"
+                title={selectedRepositoryList.map((r) => r.path).join(", ")}>
                 {selectedSummaryText}
             </p>
         </div>
@@ -391,7 +393,8 @@
                     : 'border-transparent text-muted-foreground hover:text-foreground'}">
                 <span>{tab.label}</span>
                 {#if count > 0}
-                    <span class="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary">
+                    <span
+                        class="rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] leading-none font-semibold text-primary">
                         {count}
                     </span>
                 {/if}
@@ -820,7 +823,8 @@
                             {#if knowledgeSourceList.length === 0}
                                 <Description class="mb-0 text-xs">No knowledge sources configured yet.</Description>
                             {:else}
-                                <div class="max-h-52 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">
+                                <div
+                                    class="max-h-52 divide-y divide-border overflow-y-auto rounded-lg border border-border bg-card">
                                     {#each knowledgeSourceList as source (source.id)}
                                         <label
                                             class="flex cursor-pointer items-center justify-between gap-3 px-3 py-2 text-sm hover:bg-muted/50">

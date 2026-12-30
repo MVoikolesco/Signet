@@ -40,7 +40,10 @@ export function listKnowledgeNoteTool(
             if (!parsed.success) return { error: z.prettifyError(parsed.error) };
 
             const scopedSourceList = filterSourceByName(sourceList, parsed.data.source_name);
-            if (scopedSourceList.length > 0 && scopedSourceList.every((source) => source.sourceType === "external_rag")) {
+            if (
+                scopedSourceList.length > 0 &&
+                scopedSourceList.every((source) => source.sourceType === "external_rag")
+            ) {
                 return "Listing notes is only available for internal markdown sources, not external_rag sources. Use search_knowledge instead.";
             }
 

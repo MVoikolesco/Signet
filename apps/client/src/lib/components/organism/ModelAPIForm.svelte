@@ -20,6 +20,7 @@
     interface Props {
         mode: "create" | "edit";
         modelProviderId?: number;
+        readOnly?: boolean;
         initialData?: Pick<
             ModelProviderResponse,
             | "provider"
@@ -35,7 +36,7 @@
         >;
     }
 
-    const { mode, modelProviderId, initialData }: Props = $props();
+    const { mode, modelProviderId, readOnly = false, initialData }: Props = $props();
 
     let provider = $state<LlmApiProvider>(initialData?.provider ?? "openai");
     let label = $state(initialData?.label ?? "");
@@ -66,6 +67,9 @@
 
     async function handleSubmit(e: Event) {
         e.preventDefault();
+        if (readOnly) {
+            return;
+        }
         if (!label) {
             await openAlert("Display Name is required");
             return;
@@ -286,7 +290,12 @@
     <Card title="Provider" shadow spaceY>
         <FormField label="Display Name" description="A label for this LLM connection">
             {#snippet children({ id })}
-                <InputText {id} name="label" placeholder="OpenRouter Production" bind:value={label} />
+                <InputText
+                    {id}
+                    name="label"
+                    placeholder="OpenRouter Production"
+                    bind:value={label}
+                    disabled={readOnly} />
             {/snippet}
         </FormField>
 
@@ -305,6 +314,7 @@
                             icon={toggleButtonValue.icon}
                             children={toggleButtonValue.value === "anthropic" ? undefined : openAiIcon}
                             selected={provider === toggleButtonValue.value}
+                            disabled={readOnly}
                             onclick={() => (provider = toggleButtonValue.value)} />
                     {/each}
                 </div>
@@ -313,14 +323,14 @@
 
         <FormField label="Base URL" description="Server host for the LLM API">
             {#snippet children({ id })}
-                <InputText {id} placeholder="https://openrouter.ai/api/v1" bind:value={baseUrl} />
+                <InputText {id} placeholder="https://openrouter.ai/api/v1" bind:value={baseUrl} disabled={readOnly} />
             {/snippet}
         </FormField>
 
         {#if mode === "create"}
             <FormField label="API Key" description="Required when creating a model provider">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="sk-..." bind:value={apiKey} password />
+                    <InputText {id} placeholder="sk-..." bind:value={apiKey} password disabled={readOnly} />
                 {/snippet}
             </FormField>
         {/if}
@@ -329,11 +339,11 @@
             label="Response Timeout"
             description="Seconds to wait with no data from the model before the request is stopped and retried. Local models send nothing while reading a long prompt, so keep this generous on slow hardware.">
             {#snippet children({ id })}
-                <InputText {id} placeholder="600" bind:value={timeoutSecond} />
+                <InputText {id} placeholder="600" bind:value={timeoutSecond} disabled={readOnly} />
             {/snippet}
         </FormField>
 
-        {#if mode === "edit" && modelProviderId}
+        {#if mode === "edit" && modelProviderId && !readOnly}
             <div class="flex justify-end pt-2">
                 <Button text onclick={() => (apiKeyModalOpen = true)} type="button" class="w-auto text-xs">
                     Update API Key
@@ -347,7 +357,12 @@
             label="Request concurrency"
             description="Maximum concurrent model requests for this provider. Empty means no limit.">
             {#snippet children({ id })}
-                <InputText {id} placeholder="Leave empty for unlimited" bind:value={requestConcurrency} numeric />
+                <InputText
+                    {id}
+                    placeholder="Leave empty for unlimited"
+                    bind:value={requestConcurrency}
+                    numeric
+                    disabled={readOnly} />
             {/snippet}
         </FormField>
 
@@ -355,7 +370,12 @@
             label="Activity concurrency"
             description="Maximum activities running at once for this provider. Others wait. Empty means no limit.">
             {#snippet children({ id })}
-                <InputText {id} placeholder="Leave empty for unlimited" bind:value={activityConcurrency} numeric />
+                <InputText
+                    {id}
+                    placeholder="Leave empty for unlimited"
+                    bind:value={activityConcurrency}
+                    numeric
+                    disabled={readOnly} />
             {/snippet}
         </FormField>
 
@@ -363,7 +383,12 @@
             label="Review unit cap"
             description="Most review units one pull request review may plan. Lower it when a wide change runs out of steps. Empty lets the planner decide.">
             {#snippet children({ id })}
-                <InputText {id} placeholder="Leave empty for no cap" bind:value={reviewUnitCap} numeric />
+                <InputText
+                    {id}
+                    placeholder="Leave empty for no cap"
+                    bind:value={reviewUnitCap}
+                    numeric
+                    disabled={readOnly} />
             {/snippet}
         </FormField>
     </Card>
@@ -372,17 +397,32 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FormField label="5 Hour">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="Off" bind:value={earlyLimitFiveHourPercent} numeric />
+                    <InputText
+                        {id}
+                        placeholder="Off"
+                        bind:value={earlyLimitFiveHourPercent}
+                        numeric
+                        disabled={readOnly} />
                 {/snippet}
             </FormField>
             <FormField label="Weekly">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="Off" bind:value={earlyLimitWeeklyPercent} numeric />
+                    <InputText
+                        {id}
+                        placeholder="Off"
+                        bind:value={earlyLimitWeeklyPercent}
+                        numeric
+                        disabled={readOnly} />
                 {/snippet}
             </FormField>
             <FormField label="Monthly">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="Off" bind:value={earlyLimitMonthlyPercent} numeric />
+                    <InputText
+                        {id}
+                        placeholder="Off"
+                        bind:value={earlyLimitMonthlyPercent}
+                        numeric
+                        disabled={readOnly} />
                 {/snippet}
             </FormField>
         </div>
@@ -394,30 +434,37 @@
         </div>
     </Card>
     <div class="flex flex-wrap justify-between gap-3 pt-2">
-        <div class="flex flex-wrap gap-3 text-sm">
-            <Button primary type="submit">{mode === "create" ? "Create" : "Save"}</Button>
-            {#if mode === "create"}
-                <Button text class="whitespace-nowrap" onclick={openTestModal} type="button">Test Connection</Button>
-            {/if}
-        </div>
-        <div>
-            {#if mode === "edit" && modelProviderId}
-                <Button
-                    text
-                    onclick={() => {
-                        removeModelProvider(modelProviderId);
-                    }}
-                    type="button">
-                    Remove
-                </Button>
-            {:else if mode === "create"}
-                <Button text onclick={() => goto("/model-provider")} type="button">Cancel</Button>
-            {/if}
-        </div>
+        {#if readOnly}
+            <p class="self-center text-sm text-muted-foreground">You have read-only access to this model provider.</p>
+            <Button secondary onclick={() => goto("/model-provider")} type="button">Back</Button>
+        {:else}
+            <div class="flex flex-wrap gap-3 text-sm">
+                <Button primary type="submit">{mode === "create" ? "Create" : "Save"}</Button>
+                {#if mode === "create"}
+                    <Button text class="whitespace-nowrap" onclick={openTestModal} type="button">
+                        Test Connection
+                    </Button>
+                {/if}
+            </div>
+            <div>
+                {#if mode === "edit" && modelProviderId}
+                    <Button
+                        text
+                        onclick={() => {
+                            removeModelProvider(modelProviderId);
+                        }}
+                        type="button">
+                        Remove
+                    </Button>
+                {:else if mode === "create"}
+                    <Button text onclick={() => goto("/model-provider")} type="button">Cancel</Button>
+                {/if}
+            </div>
+        {/if}
     </div>
 </form>
 
-{#if modelProviderId && mode === "edit"}
+{#if modelProviderId && mode === "edit" && !readOnly}
     <Modal bind:open={apiKeyModalOpen}>
         <PatchSecret
             label="Update API Key"

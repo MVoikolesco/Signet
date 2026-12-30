@@ -647,10 +647,7 @@ export class RepositoryService {
             const existingIdList = existingList.map((item) => item.id);
 
             if (hasColumnPatch) {
-                tx.update(repositoryTable)
-                    .set(columnPatch)
-                    .where(inArray(repositoryTable.id, existingIdList))
-                    .run();
+                tx.update(repositoryTable).set(columnPatch).where(inArray(repositoryTable.id, existingIdList)).run();
             }
 
             if (hasReviewerPatch) {
@@ -669,7 +666,7 @@ export class RepositoryService {
                     .run();
                 if (uniqueSourceIdList.length > 0) {
                     const insertList = existingIdList.flatMap((repositoryId) =>
-                        uniqueSourceIdList!.map((sourceId) => ({ repositoryId, sourceId })),
+                        uniqueSourceIdList.map((sourceId) => ({ repositoryId, sourceId })),
                     );
                     tx.insert(repositoryKnowledgeSourceTable).values(insertList).onConflictDoNothing().run();
                 }

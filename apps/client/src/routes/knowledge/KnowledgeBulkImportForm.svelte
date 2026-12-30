@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { SvelteSet } from "svelte/reactivity";
     import Badge from "$lib/components/atom/Badge.svelte";
     import Button from "$lib/components/atom/Button.svelte";
     import Description from "$lib/components/atom/Description.svelte";
@@ -19,10 +20,7 @@
     interface Props {
         providerOptionList: ProviderOption[];
         existingSourceList: KnowledgeSourceResponse[];
-        onSubmit: (
-            payloadList: KnowledgeSourceCreateInput[],
-            options: { syncAfterSave: boolean },
-        ) => Promise<void>;
+        onSubmit: (payloadList: KnowledgeSourceCreateInput[], options: { syncAfterSave: boolean }) => Promise<void>;
         onCancel: () => void;
     }
 
@@ -36,14 +34,10 @@
     ];
 
     function formatProviderKey(option: ProviderOption): string {
-        return option.type === "github"
-            ? `github:${option.githubInstallationId}`
-            : `${option.type}:${option.accessId}`;
+        return option.type === "github" ? `github:${option.githubInstallationId}` : `${option.type}:${option.accessId}`;
     }
 
-    let selectedProviderKey = $state(
-        providerOptionList.length === 1 ? formatProviderKey(providerOptionList[0]) : "",
-    );
+    let selectedProviderKey = $state(providerOptionList.length === 1 ? formatProviderKey(providerOptionList[0]) : "");
     let loadedProviderKey = $state("");
     let repositoryOptionList = $state<RepositorySelectItem[]>([]);
     let selectedPathList = $state<string[]>([]);
@@ -79,9 +73,7 @@
         ),
     );
 
-    const existingNameSet = $derived(
-        new Set(existingSourceList.map((source) => source.name.trim().toLowerCase())),
-    );
+    const existingNameSet = $derived(new Set(existingSourceList.map((source) => source.name.trim().toLowerCase())));
 
     const filteredRepositoryList = $derived.by(() => {
         const query = filterText.trim().toLowerCase();
@@ -133,7 +125,7 @@
     }
 
     function parseIncludePathList(value: string): string[] {
-        const seen = new Set<string>();
+        const seen = new SvelteSet<string>();
         const list: string[] = [];
         for (const raw of value.split(",")) {
             const trimmed = raw.trim();
@@ -184,7 +176,7 @@
             return;
         }
 
-        const usedNameSet = new Set(existingNameSet);
+        const usedNameSet = new SvelteSet(existingNameSet);
         const includePathList = splitCommaList(includePathText, ["."]);
         const targetBranch = branch.trim() || "main";
 
@@ -205,8 +197,7 @@
                 enabledForIssueOpen: false,
                 enabledForReply: false,
                 provider: selectedProviderOption.type,
-                gitProviderAccessId:
-                    selectedProviderOption.type !== "github" ? selectedProviderOption.accessId : null,
+                gitProviderAccessId: selectedProviderOption.type !== "github" ? selectedProviderOption.accessId : null,
                 githubInstallationId:
                     selectedProviderOption.type === "github" ? selectedProviderOption.githubInstallationId : null,
                 externalRepositoryId: found ? found.id : null,
@@ -274,7 +265,9 @@
                 <Description class="py-4 text-center">Loading repositories...</Description>
             {:else if filteredRepositoryList.length === 0}
                 <Description class="py-4 text-center">
-                    {selectedProviderOption ? "No repositories found." : "Select a Git connection to list repositories."}
+                    {selectedProviderOption
+                        ? "No repositories found."
+                        : "Select a Git connection to list repositories."}
                 </Description>
             {:else}
                 <div class="max-h-60 divide-y divide-border overflow-y-auto rounded-lg border border-border">

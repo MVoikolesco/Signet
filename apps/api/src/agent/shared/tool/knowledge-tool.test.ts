@@ -200,7 +200,8 @@ describe("knowledge agent tools", () => {
             {
                 dbInstance,
                 sqliteClient: sqlite,
-                fetchImpl: (async () => new Response(JSON.stringify({ results: [] }), { status: 200 })) as unknown as typeof fetch,
+                fetchImpl: (async () =>
+                    new Response(JSON.stringify({ results: [] }), { status: 200 })) as unknown as typeof fetch,
             },
         );
 

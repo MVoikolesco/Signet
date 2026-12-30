@@ -6,6 +6,7 @@
     import Modal from "$lib/components/atom/Modal.svelte";
     import Card from "$lib/components/layout/Card.svelte";
     import DefaultLayout from "$lib/components/layout/DefaultLayout.svelte";
+    import { canManageKnowledge } from "$lib/permission";
     import { openAlert, openConfirm } from "$lib/store/modal";
     import fetchApi, { formatTimeAgo } from "$lib/utils";
     import type {
@@ -27,6 +28,7 @@
     type KnowledgeTab = "files" | "search" | "external" | "test";
 
     const { data }: PageProps = $props();
+    const canManage = $derived(canManageKnowledge(data.auth));
 
     let engine = $state<KnowledgeEngineResponse>(data.engine);
     let sourceList = $state<KnowledgeSourceResponse[]>(data.sourceList);
@@ -104,10 +106,7 @@
         }
     }
 
-    async function handleBulkImport(
-        payloadList: KnowledgeSourceCreateInput[],
-        options: { syncAfterSave: boolean },
-    ) {
+    async function handleBulkImport(payloadList: KnowledgeSourceCreateInput[], options: { syncAfterSave: boolean }) {
         const createdList: KnowledgeSourceResponse[] = [];
         const errorList: string[] = [];
         for (const payload of payloadList) {
@@ -140,9 +139,7 @@
 
     async function handleSyncAll() {
         if (isSyncingAll) return;
-        const enabledList = sourceList.filter(
-            (source) => source.enabled && source.sourceType !== "external_rag",
-        );
+        const enabledList = sourceList.filter((source) => source.enabled && source.sourceType !== "external_rag");
         if (enabledList.length === 0) return;
         isSyncingAll = true;
         try {
@@ -202,9 +199,7 @@
             if (!res.ok || !body.ok) {
                 await openAlert(body.error ?? "Connectivity test failed");
             } else {
-                await openAlert(
-                    `Connection OK (${body.latencyMs ?? 0} ms, ${body.resultCount ?? 0} results)`,
-                );
+                await openAlert(`Connection OK (${body.latencyMs ?? 0} ms, ${body.resultCount ?? 0} results)`);
             }
         } catch {
             await openAlert("Failed to test external RAG source");
@@ -276,9 +271,7 @@
     function formatAuthLabel(source: KnowledgeSourceResponse): string {
         if (source.externalRagAuthType === "bearer") return "Bearer Token";
         if (source.externalRagAuthType === "header") {
-            return source.externalRagAuthHeaderName
-                ? `Header (${source.externalRagAuthHeaderName})`
-                : "Custom Header";
+            return source.externalRagAuthHeaderName ? `Header (${source.externalRagAuthHeaderName})` : "Custom Header";
         }
         return "None";
     }
@@ -379,15 +372,17 @@
                         Git repositories and mounted local Markdown folders synced and indexed by Signet.
                     </p>
                     <div class="flex flex-wrap items-center gap-2">
-                        {#if hasSyncableSource}
-                            <Button secondary disabled={isSyncingAll} onclick={handleSyncAll}>
-                                {isSyncingAll ? "Syncing all..." : "Sync All"}
-                            </Button>
+                        {#if canManage}
+                            {#if hasSyncableSource}
+                                <Button secondary disabled={isSyncingAll} onclick={handleSyncAll}>
+                                    {isSyncingAll ? "Syncing all..." : "Sync All"}
+                                </Button>
+                            {/if}
+                            {#if data.providerOptionList.length > 0}
+                                <Button secondary onclick={() => (bulkModalOpen = true)}>Add Multiple</Button>
+                            {/if}
+                            <Button primary onclick={() => openCreateModal("git_repository")}>Add Source</Button>
                         {/if}
-                        {#if data.providerOptionList.length > 0}
-                            <Button secondary onclick={() => (bulkModalOpen = true)}>Add Multiple</Button>
-                        {/if}
-                        <Button primary onclick={() => openCreateModal("git_repository")}>Add Source</Button>
                     </div>
                 </div>
 
@@ -398,7 +393,11 @@
                             <Description class="mb-0 max-w-md">
                                 Add a Git repository or mounted local directory containing your Markdown documentation.
                             </Description>
-                            <Button primary onclick={() => openCreateModal("git_repository")}>Add First Source</Button>
+                            {#if canManage}
+                                <Button primary onclick={() => openCreateModal("git_repository")}>
+                                    Add First Source
+                                </Button>
+                            {/if}
                         </div>
                     </Card>
                 {:else}
@@ -437,8 +436,7 @@
                                             {/if}
                                         </p>
                                         <p class="text-xs text-muted-foreground">
-                                            {source.noteCount} notes · Include: {source.includePathList.join(", ")} ·
-                                            Interval:
+                                            {source.noteCount} notes · Include: {source.includePathList.join(", ")} · Interval:
                                             {source.syncIntervalMinute === 0
                                                 ? "manual/webhook"
                                                 : `${source.syncIntervalMinute} min`}
@@ -447,20 +445,24 @@
                                             {/if}
                                         </p>
                                         {#if source.lastSyncError}
-                                            <p class="text-xs text-danger">Last error: {source.lastSyncError}</p>
+                                            <p class="text-danger text-xs">Last error: {source.lastSyncError}</p>
                                         {/if}
                                     </div>
 
-                                    <div class="flex shrink-0 items-center gap-2">
-                                        <Button
-                                            type="button"
-                                            disabled={syncingSourceIdSet.includes(source.id)}
-                                            onclick={() => handleSync(source)}>
-                                            {syncingSourceIdSet.includes(source.id) ? "Syncing..." : "Sync now"}
-                                        </Button>
-                                        <Button type="button" onclick={() => openEditModal(source)}>Edit</Button>
-                                        <Button text type="button" onclick={() => handleDelete(source)}>Delete</Button>
-                                    </div>
+                                    {#if canManage}
+                                        <div class="flex shrink-0 items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                disabled={syncingSourceIdSet.includes(source.id)}
+                                                onclick={() => handleSync(source)}>
+                                                {syncingSourceIdSet.includes(source.id) ? "Syncing..." : "Sync now"}
+                                            </Button>
+                                            <Button type="button" onclick={() => openEditModal(source)}>Edit</Button>
+                                            <Button text type="button" onclick={() => handleDelete(source)}>
+                                                Delete
+                                            </Button>
+                                        </div>
+                                    {/if}
                                 </div>
                             </Card>
                         {/each}
@@ -481,14 +483,13 @@
                             · Reindex needed
                         {/if}
                     </span>
-                    <Button type="button" secondary onclick={() => (activeTab = "search")}>
-                        Open Search Mode tab
-                    </Button>
+                    <Button type="button" secondary onclick={() => (activeTab = "search")}>Open Search Mode tab</Button>
                 </div>
             </div>
         {:else if activeTab === "search"}
             <KnowledgeEngineCard
                 expanded
+                {canManage}
                 initialEngine={engine}
                 modelProviderList={data.modelProviderList}
                 onUpdated={(nextEngine) => {
@@ -501,7 +502,9 @@
                         External HTTP RAG services queried live during reviews. No files are synced and no local vectors
                         are created.
                     </p>
-                    <Button primary onclick={() => openCreateModal("external_rag")}>Add External RAG</Button>
+                    {#if canManage}
+                        <Button primary onclick={() => openCreateModal("external_rag")}>Add External RAG</Button>
+                    {/if}
                 </div>
 
                 {#if externalRagSourceList.length === 0}
@@ -512,7 +515,11 @@
                                 Connect an existing Qdrant, Dify, or custom HTTP RAG API without duplicating vectors in
                                 Signet.
                             </Description>
-                            <Button primary onclick={() => openCreateModal("external_rag")}>Add External RAG</Button>
+                            {#if canManage}
+                                <Button primary onclick={() => openCreateModal("external_rag")}>
+                                    Add External RAG
+                                </Button>
+                            {/if}
                         </div>
                     </Card>
                 {:else}
@@ -551,20 +558,24 @@
                                             {/if}
                                         </p>
                                         {#if source.lastSyncError}
-                                            <p class="text-xs text-danger">Last error: {source.lastSyncError}</p>
+                                            <p class="text-danger text-xs">Last error: {source.lastSyncError}</p>
                                         {/if}
                                     </div>
 
-                                    <div class="flex shrink-0 items-center gap-2">
-                                        <Button
-                                            type="button"
-                                            disabled={testingSourceIdSet.includes(source.id)}
-                                            onclick={() => handleTestSource(source)}>
-                                            {testingSourceIdSet.includes(source.id) ? "Testing..." : "Test"}
-                                        </Button>
-                                        <Button type="button" onclick={() => openEditModal(source)}>Edit</Button>
-                                        <Button text type="button" onclick={() => handleDelete(source)}>Delete</Button>
-                                    </div>
+                                    {#if canManage}
+                                        <div class="flex shrink-0 items-center gap-2">
+                                            <Button
+                                                type="button"
+                                                disabled={testingSourceIdSet.includes(source.id)}
+                                                onclick={() => handleTestSource(source)}>
+                                                {testingSourceIdSet.includes(source.id) ? "Testing..." : "Test"}
+                                            </Button>
+                                            <Button type="button" onclick={() => openEditModal(source)}>Edit</Button>
+                                            <Button text type="button" onclick={() => handleDelete(source)}>
+                                                Delete
+                                            </Button>
+                                        </div>
+                                    {/if}
                                 </div>
                             </Card>
                         {/each}
@@ -639,56 +650,58 @@
     </div>
 </DefaultLayout>
 
-<Modal bind:open={formModalOpen} class="flex max-h-[85dvh] max-w-xl flex-col overflow-hidden p-0">
-    <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-        <h2 class="text-lg font-semibold text-foreground">
-            {editingSource ? `Edit ${editingSource.name}` : "Add Knowledge Source"}
-        </h2>
-        <button
-            type="button"
-            class="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label="Close modal"
-            onclick={() => (formModalOpen = false)}>
-            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="6" y1="6" x2="18" y2="18" />
-                <line x1="18" y1="6" x2="6" y2="18" />
-            </svg>
-        </button>
-    </div>
-    {#if formModalOpen}
-        {#key `${editingSource?.id ?? "new"}:${createDefaultSourceType}`}
-            <KnowledgeSourceForm
-                initial={editingSource}
-                defaultSourceType={createDefaultSourceType}
-                providerOptionList={data.providerOptionList}
-                onSubmit={handleSave}
-                onCancel={() => (formModalOpen = false)} />
-        {/key}
-    {/if}
-</Modal>
+{#if canManage}
+    <Modal bind:open={formModalOpen} class="flex max-h-[85dvh] max-w-xl flex-col overflow-hidden p-0">
+        <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+            <h2 class="text-lg font-semibold text-foreground">
+                {editingSource ? `Edit ${editingSource.name}` : "Add Knowledge Source"}
+            </h2>
+            <button
+                type="button"
+                class="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                aria-label="Close modal"
+                onclick={() => (formModalOpen = false)}>
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+            </button>
+        </div>
+        {#if formModalOpen}
+            {#key `${editingSource?.id ?? "new"}:${createDefaultSourceType}`}
+                <KnowledgeSourceForm
+                    initial={editingSource}
+                    defaultSourceType={createDefaultSourceType}
+                    providerOptionList={data.providerOptionList}
+                    onSubmit={handleSave}
+                    onCancel={() => (formModalOpen = false)} />
+            {/key}
+        {/if}
+    </Modal>
 
-<Modal bind:open={bulkModalOpen} class="flex max-h-[85dvh] max-w-xl flex-col overflow-hidden p-0">
-    <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
-        <h2 class="text-lg font-semibold text-foreground">Add Multiple Knowledge Sources</h2>
-        <button
-            type="button"
-            class="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            aria-label="Close modal"
-            onclick={() => (bulkModalOpen = false)}>
-            <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="6" y1="6" x2="18" y2="18" />
-                <line x1="18" y1="6" x2="6" y2="18" />
-            </svg>
-        </button>
-    </div>
-    {#if bulkModalOpen}
-        <KnowledgeBulkImportForm
-            providerOptionList={data.providerOptionList}
-            existingSourceList={sourceList}
-            onSubmit={handleBulkImport}
-            onCancel={() => (bulkModalOpen = false)} />
-    {/if}
-</Modal>
+    <Modal bind:open={bulkModalOpen} class="flex max-h-[85dvh] max-w-xl flex-col overflow-hidden p-0">
+        <div class="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
+            <h2 class="text-lg font-semibold text-foreground">Add Multiple Knowledge Sources</h2>
+            <button
+                type="button"
+                class="cursor-pointer rounded-md p-1 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                aria-label="Close modal"
+                onclick={() => (bulkModalOpen = false)}>
+                <svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="6" y1="6" x2="18" y2="18" />
+                    <line x1="18" y1="6" x2="6" y2="18" />
+                </svg>
+            </button>
+        </div>
+        {#if bulkModalOpen}
+            <KnowledgeBulkImportForm
+                providerOptionList={data.providerOptionList}
+                existingSourceList={sourceList}
+                onSubmit={handleBulkImport}
+                onCancel={() => (bulkModalOpen = false)} />
+        {/if}
+    </Modal>
+{/if}
 
 <Modal bind:open={previewModalOpen} class="max-w-3xl">
     {#if previewHit}
@@ -743,7 +756,8 @@
                 {/if}
             {:else}
                 <pre
-                    class="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs whitespace-pre-wrap text-foreground">{previewHit.content || previewHit.snippet}</pre>
+                    class="max-h-96 overflow-auto rounded-lg bg-muted p-4 font-mono text-xs whitespace-pre-wrap text-foreground">{previewHit.content ||
+                        previewHit.snippet}</pre>
                 {#if previewHit.linkList.length > 0}
                     <div class="text-xs">
                         <p class="font-medium text-foreground">Outgoing links</p>

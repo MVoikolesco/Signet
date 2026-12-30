@@ -29,12 +29,13 @@
         initialEngine: KnowledgeEngineResponse;
         modelProviderList: ModelProviderResponse[];
         expanded?: boolean;
+        canManage?: boolean;
         onUpdated?: (engine: KnowledgeEngineResponse) => void;
     }
 
     const REINDEX_POLL_INTERVAL_MS = 2000;
 
-    const { initialEngine, modelProviderList, expanded = false, onUpdated }: Props = $props();
+    const { initialEngine, modelProviderList, expanded = false, canManage = true, onUpdated }: Props = $props();
 
     function normalizeBaseUrlForCompare(rawUrl: string | null | undefined): string | null {
         const trimmed = rawUrl?.trim() ?? "";
@@ -95,15 +96,15 @@
     const customUrlChanged = $derived(
         Boolean(
             engine.hasCustomApiKey &&
-                savedCustomBaseUrlNormalized !== null &&
-                currentCustomBaseUrlNormalized !== savedCustomBaseUrlNormalized,
+            savedCustomBaseUrlNormalized !== null &&
+            currentCustomBaseUrlNormalized !== savedCustomBaseUrlNormalized,
         ),
     );
     const willKeepSavedCustomKey = $derived(
         Boolean(
             engine.hasCustomApiKey &&
-                savedCustomBaseUrlNormalized !== null &&
-                currentCustomBaseUrlNormalized === savedCustomBaseUrlNormalized,
+            savedCustomBaseUrlNormalized !== null &&
+            currentCustomBaseUrlNormalized === savedCustomBaseUrlNormalized,
         ),
     );
 
@@ -455,18 +456,20 @@
             <p class="text-sm text-muted-foreground">
                 Controls how Signet indexes and searches your Markdown files from Git repos and local folders.
             </p>
-            <div class="flex shrink-0 items-center gap-2">
-                {#if engine.mode === "hybrid" || isReindexing}
-                    <Button
-                        type="button"
-                        secondary
-                        disabled={engine.mode !== "hybrid" || isReindexing || isStartingReindex}
-                        onclick={handleReindex}>
-                        {isReindexing ? "Reindexing..." : isStartingReindex ? "Starting..." : "Reindex"}
-                    </Button>
-                {/if}
-                <Button primary type="button" onclick={openConfigModal}>Configure</Button>
-            </div>
+            {#if canManage}
+                <div class="flex shrink-0 items-center gap-2">
+                    {#if engine.mode === "hybrid" || isReindexing}
+                        <Button
+                            type="button"
+                            secondary
+                            disabled={engine.mode !== "hybrid" || isReindexing || isStartingReindex}
+                            onclick={handleReindex}>
+                            {isReindexing ? "Reindexing..." : isStartingReindex ? "Starting..." : "Reindex"}
+                        </Button>
+                    {/if}
+                    <Button primary type="button" onclick={openConfigModal}>Configure</Button>
+                </div>
+            {/if}
         </div>
 
         <Card spaceY>
@@ -586,11 +589,14 @@
                         </p>
                     </div>
                 </div>
-                <div class="rounded-lg border border-border border-l-2 border-l-primary bg-background/40 px-3.5 py-2.5 text-xs text-muted-foreground">
-                    This tab applies <span class="font-medium text-foreground">only</span> to files inside
-                    <span class="font-medium text-foreground">Knowledge Files</span>. Endpoints inside
-                    <span class="font-medium text-foreground">External RAG</span> are queried directly over HTTP and
-                    ignore local vectors.
+                <div
+                    class="rounded-lg border border-l-2 border-border border-l-primary bg-background/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                    This tab applies <span class="font-medium text-foreground">only</span>
+                    to files inside
+                    <span class="font-medium text-foreground">Knowledge Files</span>
+                    . Endpoints inside
+                    <span class="font-medium text-foreground">External RAG</span>
+                    are queried directly over HTTP and ignore local vectors.
                 </div>
             </div>
         </Card>
@@ -642,18 +648,20 @@
                     {/if}
                 </div>
 
-                <div class="flex shrink-0 items-center gap-2">
-                    {#if engine.mode === "hybrid" || isReindexing}
-                        <Button
-                            type="button"
-                            secondary
-                            disabled={engine.mode !== "hybrid" || isReindexing || isStartingReindex}
-                            onclick={handleReindex}>
-                            {isReindexing ? "Reindexing..." : isStartingReindex ? "Starting..." : "Reindex"}
-                        </Button>
-                    {/if}
-                    <Button type="button" onclick={openConfigModal}>Configure</Button>
-                </div>
+                {#if canManage}
+                    <div class="flex shrink-0 items-center gap-2">
+                        {#if engine.mode === "hybrid" || isReindexing}
+                            <Button
+                                type="button"
+                                secondary
+                                disabled={engine.mode !== "hybrid" || isReindexing || isStartingReindex}
+                                onclick={handleReindex}>
+                                {isReindexing ? "Reindexing..." : isStartingReindex ? "Starting..." : "Reindex"}
+                            </Button>
+                        {/if}
+                        <Button type="button" onclick={openConfigModal}>Configure</Button>
+                    </div>
+                {/if}
             </div>
 
             {#if showProgressBar}

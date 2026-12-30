@@ -181,13 +181,21 @@ describe("knowledge sync and fts5 query service", () => {
             })
             .returning();
 
-        const first = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const first = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(first.status).toBe("completed");
         expect(first.addedCount).toBe(3);
         expect(first.noteCount).toBe(3);
 
         // Second sync with no changes skips re-indexing
-        const second = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const second = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(second.unchanged).toBe(true);
         expect(second.addedCount).toBe(0);
         expect(second.updatedCount).toBe(0);
@@ -199,14 +207,23 @@ describe("knowledge sync and fts5 query service", () => {
         );
         await rm(join(root, "obsidian", "domains", "licenses", "reference", "tokens.md"));
 
-        const third = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const third = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(third.addedCount).toBe(0);
         // Both envio-de-email.md (content edit) and 00-index.md (resolved linkList updated after tokens.md deletion) change
         expect(third.updatedCount).toBe(2);
         expect(third.removedCount).toBe(1);
         expect(third.noteCount).toBe(2);
 
-        const hits = await searchKnowledge([source], "POST /relatorio/enviar", {}, { dbInstance, sqliteClient: sqlite });
+        const hits = await searchKnowledge(
+            [source],
+            "POST /relatorio/enviar",
+            {},
+            { dbInstance, sqliteClient: sqlite },
+        );
         expect(hits).toHaveLength(1);
         expect(hits[0].path).toBe("obsidian/project/envio-de-email.md");
 
@@ -250,10 +267,14 @@ describe("knowledge sync and fts5 query service", () => {
             "   ",
         ];
         for (const query of trickyQueryList) {
-            await expect(searchKnowledge([source], query, {}, { dbInstance, sqliteClient: sqlite })).resolves.toBeDefined();
+            await expect(
+                searchKnowledge([source], query, {}, { dbInstance, sqliteClient: sqlite }),
+            ).resolves.toBeDefined();
         }
         expect(await searchKnowledge([source], "licencaId*", {}, { dbInstance, sqliteClient: sqlite })).toHaveLength(1);
-        expect(await searchKnowledge([source], "anexo_caminho", {}, { dbInstance, sqliteClient: sqlite })).toHaveLength(1);
+        expect(await searchKnowledge([source], "anexo_caminho", {}, { dbInstance, sqliteClient: sqlite })).toHaveLength(
+            1,
+        );
         sqlite.close();
     });
 
@@ -269,7 +290,11 @@ describe("knowledge sync and fts5 query service", () => {
             .insert(schema.knowledgeSourceTable)
             .values({ name: "Safe", sourceType: "local_directory", localPath: root })
             .returning();
-        const result = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const result = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(result.noteCount).toBe(1);
         expect(await searchKnowledge([source], "Secret", {}, { dbInstance, sqliteClient: sqlite })).toHaveLength(0);
         sqlite.close();
@@ -284,11 +309,19 @@ describe("knowledge sync and fts5 query service", () => {
             .values({ name: "Resilient", sourceType: "local_directory", localPath: root })
             .returning();
 
-        const ok = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const ok = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(ok.noteCount).toBe(1);
 
         await rm(root, { recursive: true, force: true });
-        const failed = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const failed = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(failed.status).toBe("failed");
         expect(failed.error).toBeTruthy();
 
@@ -317,7 +350,9 @@ describe("knowledge sync and fts5 query service", () => {
         ]);
         expect(a.status).toBe("completed");
         expect(b.status).toBe("completed");
-        const ftsCount = sqlite.query("SELECT count(*) AS c FROM knowledge_chunk_fts WHERE source_id = ?").get(source.id) as { c: number };
+        const ftsCount = sqlite
+            .query("SELECT count(*) AS c FROM knowledge_chunk_fts WHERE source_id = ?")
+            .get(source.id) as { c: number };
         expect(ftsCount.c).toBe(1);
         sqlite.close();
     });
@@ -398,20 +433,24 @@ describe("knowledge sync and fts5 query service", () => {
         await writeFile(join(root, "contract.md"), `${sectionOne}\n\n${sectionTwoOriginal}\n`);
 
         const { sqlite, dbInstance } = createTestDb();
-        sqlite
-            .query("INSERT INTO knowledge_engine (id, indexed_config_hash) VALUES (1, ?)")
-            .run("embed-cfg-v1");
+        sqlite.query("INSERT INTO knowledge_engine (id, indexed_config_hash) VALUES (1, ?)").run("embed-cfg-v1");
 
         const [source] = await dbInstance
             .insert(schema.knowledgeSourceTable)
             .values({ name: "Contracts", sourceType: "local_directory", localPath: root })
             .returning();
 
-        const first = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const first = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(first.addedCount).toBe(1);
 
         const initialChunkList = sqlite
-            .query("SELECT id, chunk_index, content_hash FROM knowledge_chunk WHERE source_id = ? ORDER BY chunk_index ASC")
+            .query(
+                "SELECT id, chunk_index, content_hash FROM knowledge_chunk WHERE source_id = ? ORDER BY chunk_index ASC",
+            )
             .all(source.id) as { id: number; chunk_index: number; content_hash: string }[];
         expect(initialChunkList).toHaveLength(2);
 
@@ -430,7 +469,11 @@ describe("knowledge sync and fts5 query service", () => {
 
         await writeFile(join(root, "contract.md"), `${sectionOne}\n\n${sectionTwoUpdated}\n`);
 
-        const second = await syncKnowledgeSource(source.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        const second = await syncKnowledgeSource(
+            source.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
         expect(second.updatedCount).toBe(1);
 
         const updatedChunkList = sqlite
@@ -455,13 +498,23 @@ describe("knowledge sync and fts5 query service", () => {
         expect(updatedChunkList[1].embedding_dimension).toBeNull();
         expect(updatedChunkList[1].embedding_config_hash).toBeNull();
 
-        const newHitList = await searchKnowledge([source], "attachment_path_new", {}, { dbInstance, sqliteClient: sqlite });
+        const newHitList = await searchKnowledge(
+            [source],
+            "attachment_path_new",
+            {},
+            { dbInstance, sqliteClient: sqlite },
+        );
         expect(newHitList).toHaveLength(1);
         expect(newHitList[0].matchType).toBe("fts");
         expect(newHitList[0].url).toBeNull();
         expect(newHitList[0].chunkId).not.toBeNull();
 
-        const oldHitList = await searchKnowledge([source], "attachment_path_old", {}, { dbInstance, sqliteClient: sqlite });
+        const oldHitList = await searchKnowledge(
+            [source],
+            "attachment_path_old",
+            {},
+            { dbInstance, sqliteClient: sqlite },
+        );
         expect(oldHitList).toHaveLength(0);
 
         sqlite.close();
@@ -543,7 +596,10 @@ describe("knowledge sync and fts5 query service", () => {
         await writeFile(join(root, "env-two.md"), `# Env Two\n\nUses SERVICE_TOKEN_TWO here.\n\n${pad}\n`);
         await writeFile(join(root, "env-three.md"), `# Env Three\n\nUses SERVICE_TOKEN_THREE here.\n\n${pad}\n`);
         await writeFile(join(root, "env-four.md"), `# Env Four\n\nUses SERVICE_TOKEN_FOUR here.\n\n${pad}\n`);
-        await writeFile(join(root, "semantic-only.md"), `# Semantic Guide\n\nConceptual rotation rollout documentation.\n\n${pad}\n`);
+        await writeFile(
+            join(root, "semantic-only.md"),
+            `# Semantic Guide\n\nConceptual rotation rollout documentation.\n\n${pad}\n`,
+        );
 
         const { sqlite, dbInstance } = createTestDb();
         const baseUrl = "https://embed.example.test/v1";
@@ -572,7 +628,11 @@ describe("knowledge sync and fts5 query service", () => {
             })
             .returning();
 
-        await syncKnowledgeSource(internalSource.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        await syncKnowledgeSource(
+            internalSource.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
 
         const semanticChunkRow = sqlite
             .query(
@@ -824,7 +884,11 @@ describe("knowledge sync and fts5 query service", () => {
             })
             .returning();
 
-        await syncKnowledgeSource(internalSource.id, {}, { dbInstance, sqliteClient: sqlite, localRootAllowlist: null });
+        await syncKnowledgeSource(
+            internalSource.id,
+            {},
+            { dbInstance, sqliteClient: sqlite, localRootAllowlist: null },
+        );
 
         const listed = listKnowledgeNote([internalSource, externalSource], {}, { dbInstance, sqliteClient: sqlite });
         expect(listed).toHaveLength(1);

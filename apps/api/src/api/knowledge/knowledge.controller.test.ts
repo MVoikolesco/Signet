@@ -318,10 +318,7 @@ if (process.env.PROVAL_KNOWLEDGE_CONTROLLER_TEST_CHILD !== "1") {
             expect("customApiKey" in firstBody).toBe(false);
             expect(JSON.stringify(firstBody)).not.toContain(firstKey);
 
-            const [savedFirst] = await db
-                .select()
-                .from(knowledgeEngineTable)
-                .where(eq(knowledgeEngineTable.id, 1));
+            const [savedFirst] = await db.select().from(knowledgeEngineTable).where(eq(knowledgeEngineTable.id, 1));
             expect(savedFirst.customApiKey).toBeTruthy();
             expect(savedFirst.customApiKey).not.toBe(firstKey);
             expect(decrypt(savedFirst.customApiKey!)).toBe(firstKey);

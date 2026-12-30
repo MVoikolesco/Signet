@@ -1,7 +1,9 @@
 <script lang="ts">
     import { goto } from "$app/navigation";
+    import Button from "$lib/components/atom/Button.svelte";
     import DefaultLayout from "$lib/components/layout/DefaultLayout.svelte";
     import RepositoryForm from "$lib/components/organism/RepositoryForm.svelte";
+    import { canManageRepository } from "$lib/permission";
     import { openAlert, openConfirm } from "$lib/store/modal";
     import fetchApi from "$lib/utils";
     import { loadGitAccessRepositoryList, loadGitHubInstallationRepositoryList } from "$lib/utils/repository-list";
@@ -10,6 +12,7 @@
     import type { PageProps } from "./$types";
 
     const { data }: PageProps = $props();
+    const canManage = $derived(canManageRepository(data.auth));
 
     const storedGitHostId =
         data.repository.provider === "github"
@@ -101,49 +104,56 @@
 </script>
 
 <DefaultLayout narrow title="Config Repository">
-    <RepositoryForm
-        editRepositoryId={data.repository.id}
-        modelList={data.modelList}
-        knowledgeSourceList={data.knowledgeSourceList}
-        {repositoryList}
-        {isLoadingRepositoryList}
-        provider={data.provider}
-        botUsername={data.botUsername}
-        config={{
-            modelProviderId: data.repository.modelProviderId,
-            modelName: data.repository.modelName,
-            reasoningEffort: data.repository.reasoningEffort,
-            repositoryId: storedGitHostId,
-            description: data.repository.description,
-            language: data.repository.language,
-            autoRetry: data.repository.autoRetry,
-            maxRetries: data.repository.maxRetries,
-            prEnabled: data.repository.prEnabled,
-            prMinAccessLevel: data.repository.prMinAccessLevel,
-            prInlineReview: data.repository.prInlineReview,
-            prReviewOnPush: data.repository.prReviewOnPush,
-            prReviewOnTrigger: data.repository.prReviewOnTrigger,
-            prReviewOnReviewer: data.repository.prReviewOnReviewer,
-            prReviewOnClose: data.repository.prReviewOnClose,
-            prIgnoreDraft: data.repository.prIgnoreDraft,
-            prTriageEnabled: data.repository.prTriageEnabled,
-            prAllowedTargetBranchList: data.repository.prAllowedTargetBranchList,
-            userPrompt: data.repository.userPrompt,
-            prReplyEnabled: data.repository.prReplyEnabled,
-            prMentionOnly: data.repository.prMentionOnly,
-            issueEnabled: data.repository.issueEnabled,
-            issueMinAccessLevel: data.repository.issueMinAccessLevel,
-            issueCommentOnOpenEnabled: data.repository.issueCommentOnOpenEnabled,
-            issueLabelOnOpenEnabled: data.repository.issueLabelOnOpenEnabled,
-            issueReplyEnabled: data.repository.issueReplyEnabled,
-            issueMentionOnly: data.repository.issueMentionOnly,
-            knowledgeEnabled: data.repository.knowledgeEnabled,
-            knowledgeSelectionMode: data.repository.knowledgeSelectionMode,
-            knowledgeSourceIdList: data.repository.knowledgeSourceIdList,
-            knowledgeMaxSearchResultCount: data.repository.knowledgeMaxSearchResultCount,
-            knowledgeMaxNoteCharacterCount: data.repository.knowledgeMaxNoteCharacterCount,
-        }}
-        onSubmit={handleSubmit}
-        onCancel={handleCancel}
-        onDelete={handleDelete} />
+    {#if !canManage}
+        <div class="rounded-xl bg-card px-6 py-10 text-center elevated">
+            <p class="text-sm text-muted-foreground">You do not have permission to edit repositories.</p>
+            <Button secondary href="/repository/{data.repository.id}" size="sm" class="mt-4">Back to repository</Button>
+        </div>
+    {:else}
+        <RepositoryForm
+            editRepositoryId={data.repository.id}
+            modelList={data.modelList}
+            knowledgeSourceList={data.knowledgeSourceList}
+            {repositoryList}
+            {isLoadingRepositoryList}
+            provider={data.provider}
+            botUsername={data.botUsername}
+            config={{
+                modelProviderId: data.repository.modelProviderId,
+                modelName: data.repository.modelName,
+                reasoningEffort: data.repository.reasoningEffort,
+                repositoryId: storedGitHostId,
+                description: data.repository.description,
+                language: data.repository.language,
+                autoRetry: data.repository.autoRetry,
+                maxRetries: data.repository.maxRetries,
+                prEnabled: data.repository.prEnabled,
+                prMinAccessLevel: data.repository.prMinAccessLevel,
+                prInlineReview: data.repository.prInlineReview,
+                prReviewOnPush: data.repository.prReviewOnPush,
+                prReviewOnTrigger: data.repository.prReviewOnTrigger,
+                prReviewOnReviewer: data.repository.prReviewOnReviewer,
+                prReviewOnClose: data.repository.prReviewOnClose,
+                prIgnoreDraft: data.repository.prIgnoreDraft,
+                prTriageEnabled: data.repository.prTriageEnabled,
+                prAllowedTargetBranchList: data.repository.prAllowedTargetBranchList,
+                userPrompt: data.repository.userPrompt,
+                prReplyEnabled: data.repository.prReplyEnabled,
+                prMentionOnly: data.repository.prMentionOnly,
+                issueEnabled: data.repository.issueEnabled,
+                issueMinAccessLevel: data.repository.issueMinAccessLevel,
+                issueCommentOnOpenEnabled: data.repository.issueCommentOnOpenEnabled,
+                issueLabelOnOpenEnabled: data.repository.issueLabelOnOpenEnabled,
+                issueReplyEnabled: data.repository.issueReplyEnabled,
+                issueMentionOnly: data.repository.issueMentionOnly,
+                knowledgeEnabled: data.repository.knowledgeEnabled,
+                knowledgeSelectionMode: data.repository.knowledgeSelectionMode,
+                knowledgeSourceIdList: data.repository.knowledgeSourceIdList,
+                knowledgeMaxSearchResultCount: data.repository.knowledgeMaxSearchResultCount,
+                knowledgeMaxNoteCharacterCount: data.repository.knowledgeMaxNoteCharacterCount,
+            }}
+            onSubmit={handleSubmit}
+            onCancel={handleCancel}
+            onDelete={handleDelete} />
+    {/if}
 </DefaultLayout>

@@ -347,9 +347,7 @@ export function normalizeEmbeddingBaseUrl(rawUrl: string): string {
         throw new Error("Embedding base URL must use http or https protocol");
     }
     const auth =
-        parsed.username || parsed.password
-            ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ""}@`
-            : "";
+        parsed.username || parsed.password ? `${parsed.username}${parsed.password ? `:${parsed.password}` : ""}@` : "";
     const cleanPath = parsed.pathname.replace(/\/+$/, "");
     return `${parsed.protocol}//${auth}${parsed.host}${cleanPath}${parsed.search}${parsed.hash}`;
 }
@@ -588,7 +586,8 @@ export async function testKnowledgeEmbedding(
     const savedEngine = parseSavedEngineRow(savedRow);
 
     const connectionType = input.connectionType ?? savedEngine?.connectionType ?? "model_provider";
-    const model = (input.embeddingModel !== undefined ? input.embeddingModel : savedEngine?.embeddingModel)?.trim() ?? "";
+    const model =
+        (input.embeddingModel !== undefined ? input.embeddingModel : savedEngine?.embeddingModel)?.trim() ?? "";
     const timeoutSecond = clampInt(input.timeoutSecond ?? savedEngine?.timeoutSecond, 5, 300, 30);
     const batchSize = clampInt(savedEngine?.batchSize, 1, 128, 32);
 
@@ -805,8 +804,7 @@ function queryCandidateChunkList(
     }
 
     if (!options.force) {
-        const expectedDimension =
-            engine.indexedConfigHash === endpoint.configHash ? engine.indexedDimension : null;
+        const expectedDimension = engine.indexedConfigHash === endpoint.configHash ? engine.indexedDimension : null;
         if (expectedDimension !== null) {
             conditionList.push(
                 "(c.embedding IS NULL OR c.embedding_config_hash IS NULL OR c.embedding_config_hash != ? OR c.embedding_dimension IS NULL OR c.embedding_dimension != ?)",
@@ -965,10 +963,7 @@ async function runReindexLoop(
                 .run(nowUnix, nowUnix);
         }
 
-        log(
-            `Knowledge embedding pass completed (embedded=${embeddedChunkCount}/${totalChunkCount})`,
-            "Knowledge",
-        );
+        log(`Knowledge embedding pass completed (embedded=${embeddedChunkCount}/${totalChunkCount})`, "Knowledge");
     } catch (error) {
         if (state.abortedByCaller || signal.aborted || isAbortError(error, signal) || isClosedDatabaseError(error)) {
             return;
@@ -1145,8 +1140,7 @@ export function enqueueSourceEmbedding(sourceId: number, deps: EmbeddingDeps = {
                 if (!next) {
                     return;
                 }
-                const nextSourceId =
-                    next.runAll || next.sourceIdSet.size !== 1 ? undefined : [...next.sourceIdSet][0];
+                const nextSourceId = next.runAll || next.sourceIdSet.size !== 1 ? undefined : [...next.sourceIdSet][0];
                 result = await startKnowledgeReindex({ force: next.force, sourceId: nextSourceId }, next.deps);
             }
         } catch (error) {
