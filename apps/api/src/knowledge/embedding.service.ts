@@ -1,7 +1,13 @@
 import type Database from "bun:sqlite";
 import { createHash } from "node:crypto";
 import OpenAI from "openai";
-import db, { eq, knowledgeEngineTable, modelProviderTable, type KnowledgeEngine } from "@proval/db";
+import db, {
+    eq,
+    knowledgeEngineTable,
+    modelProviderTable,
+    syncKnowledgeChunkVecRow,
+    type KnowledgeEngine,
+} from "@proval/db";
 import type {
     KnowledgeEngineResponse,
     KnowledgeEngineTestInput,
@@ -42,6 +48,7 @@ type CachedQueryEmbedding = {
 
 type ChunkEmbedRow = {
     id: number;
+    source_id: number;
     heading_path: string;
     content: string;
     title: string;
@@ -821,6 +828,7 @@ function queryCandidateChunkList(
     const sql = `
         SELECT
             c.id AS id,
+            c.source_id AS source_id,
             c.heading_path AS heading_path,
             c.content AS content,
             n.title AS title,
@@ -906,13 +914,21 @@ async function runReindexLoop(
                 const nowUnix = Math.floor(Date.now() / 1000);
                 for (let i = 0; i < batchList.length; i += 1) {
                     const normalized = normalizedList[i];
+                    const serialized = serializeEmbeddingVector(normalized);
                     updateChunkStmt.run(
-                        serializeEmbeddingVector(normalized),
+                        serialized,
                         endpoint.model,
                         normalized.length,
                         endpoint.configHash,
                         nowUnix,
                         batchList[i].id,
+                    );
+                    syncKnowledgeChunkVecRow(
+                        sqliteClient,
+                        batchList[i].id,
+                        batchList[i].source_id,
+                        normalized.length,
+                        serialized,
                     );
                 }
                 if (!updatedEmbeddingDimension) {

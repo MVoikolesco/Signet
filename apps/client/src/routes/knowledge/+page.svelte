@@ -22,10 +22,11 @@
     } from "@proval/types";
     import KnowledgeBulkImportForm from "./KnowledgeBulkImportForm.svelte";
     import KnowledgeEngineCard from "./KnowledgeEngineCard.svelte";
+    import KnowledgeGraphCard from "./KnowledgeGraphCard.svelte";
     import KnowledgeSourceForm from "./KnowledgeSourceForm.svelte";
     import type { PageProps } from "./$types";
 
-    type KnowledgeTab = "files" | "search" | "external" | "test";
+    type KnowledgeTab = "files" | "search" | "graph" | "external" | "test";
 
     const { data }: PageProps = $props();
     const canManage = $derived(canManageKnowledge(data.auth));
@@ -301,9 +302,19 @@
 
 <DefaultLayout title="Knowledge">
     <div class="space-y-5">
-        <Description class="mb-0">
-            Separate tabs for managing your files, search format, external RAG endpoints, and test queries.
-        </Description>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <Description class="mb-0">
+                Separate tabs for managing your files, search format, note graph, external RAG endpoints, and test
+                queries.
+            </Description>
+            <a
+                href="/api/knowledge/docs"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+                API Docs (Swagger)
+            </a>
+        </div>
 
         <div class="flex flex-wrap gap-1 border-b border-border" role="tablist" aria-label="Knowledge sections">
             <button
@@ -334,6 +345,17 @@
                 onclick={() => (activeTab = "search")}>
                 <span class="size-2 rounded-full {searchTabStatusClass}"></span>
                 <span>Search Mode</span>
+            </button>
+            <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === "graph"}
+                class="flex cursor-pointer items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-semibold transition-colors {activeTab ===
+                'graph'
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'}"
+                onclick={() => (activeTab = "graph")}>
+                <span>Graph</span>
             </button>
             <button
                 type="button"
@@ -411,6 +433,8 @@
                                             <Badge variant="neutral">
                                                 {#if source.sourceType === "git_repository"}
                                                     {source.provider ?? "git"} repository
+                                                {:else if source.sourceType === "git_discussion"}
+                                                    Issues &amp; PRs
                                                 {:else}
                                                     local directory
                                                 {/if}
@@ -595,6 +619,8 @@
                     </div>
                 </Card>
             </div>
+        {:else if activeTab === "graph"}
+            <KnowledgeGraphCard {sourceList} />
         {:else}
             <div class="space-y-4">
                 <p class="text-sm text-muted-foreground">

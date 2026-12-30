@@ -3,6 +3,7 @@ import { App } from "@octokit/app";
 import { Octokit } from "@octokit/rest";
 import { GitHubProvider } from "../../git-provider/github.js";
 import type { GitHubApp, ModelProvider, Repository } from "@proval/db";
+import { queueClosedDiscussionIngest } from "../../knowledge/discussion.service.js";
 import { log, logError } from "../../util/log.js";
 import { queueTriggeredPullRequestReview, skipIfInsufficientAccess } from "../../util/webhook-controller.js";
 import { ActivityService } from "../../api/activity/activity.service.js";
@@ -139,6 +140,35 @@ async function handlePullRequestWebhook(
     installationId: number,
 ): Promise<Response> {
     const action = payload.action ?? "";
+    if (action === "closed" && payload.pull_request?.number !== undefined) {
+        const pr = payload.pull_request as {
+            number: number;
+            title?: string;
+            body?: string | null;
+            merged?: boolean;
+            html_url?: string;
+            updated_at?: string;
+            user?: { login?: string };
+        };
+        queueClosedDiscussionIngest(
+            repository,
+            {
+                itemType: "pull_request",
+                externalIid: pr.number,
+                state: pr.merged ? "merged" : "closed",
+                url: pr.html_url ?? null,
+                title: pr.title ?? null,
+                body: pr.body ?? null,
+                author: pr.user?.login ?? null,
+                externalUpdatedAt: pr.updated_at ?? null,
+            },
+            () => createGitHubProvider(repository, githubApp, installationId),
+        );
+        return new Response(JSON.stringify({ message: "Queued closed pull request for knowledge ingestion" }), {
+            status: 200,
+        });
+    }
+
     if (!repository.prEnabled || repository.prReviewOnPush === "off") {
         return new Response(JSON.stringify({ message: "Skipped: automatic review is off" }), { status: 200 });
     }
@@ -233,6 +263,34 @@ async function handleIssueWebhook(
     installationId: number,
 ): Promise<Response> {
     const action = payload.action ?? "";
+    if (action === "closed" && !payload.issue?.pull_request && payload.issue?.number !== undefined) {
+        const issue = payload.issue as {
+            number: number;
+            title?: string;
+            body?: string | null;
+            html_url?: string;
+            updated_at?: string;
+            user?: { login?: string };
+        };
+        queueClosedDiscussionIngest(
+            repository,
+            {
+                itemType: "issue",
+                externalIid: issue.number,
+                state: "closed",
+                url: issue.html_url ?? null,
+                title: issue.title ?? null,
+                body: issue.body ?? null,
+                author: issue.user?.login ?? null,
+                externalUpdatedAt: issue.updated_at ?? null,
+            },
+            () => createGitHubProvider(repository, githubApp, installationId),
+        );
+        return new Response(JSON.stringify({ message: "Queued closed issue for knowledge ingestion" }), {
+            status: 200,
+        });
+    }
+
     if (action !== "opened") {
         return new Response(JSON.stringify({ message: `Skipped: action '${action}'` }), {
             status: 200,

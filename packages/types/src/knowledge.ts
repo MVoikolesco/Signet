@@ -134,3 +134,80 @@ export type ExternalRagTestResponse = {
     sampleList: KnowledgeSearchResultResponse[];
     error: string | null;
 };
+
+export type KnowledgeDiscussionItemType = "issue" | "pull_request";
+export type KnowledgeDiscussionState = "open" | "closed" | "merged";
+
+export type KnowledgeDiscussionCommentInput = {
+    id: string;
+    author?: string | null;
+    body: string;
+    createdAt?: string | null;
+    updatedAt?: string | null;
+    path?: string | null;
+    line?: number | null;
+};
+
+export type KnowledgeDiscussionIngestInput = {
+    repositoryId?: number | null;
+    itemType: KnowledgeDiscussionItemType;
+    externalIid: number;
+    title: string;
+    state: KnowledgeDiscussionState;
+    author?: string | null;
+    url?: string | null;
+    labelList?: string[];
+    filePathList?: string[];
+    body?: string;
+    commentList?: KnowledgeDiscussionCommentInput[];
+    externalUpdatedAt?: string | null;
+};
+
+export type KnowledgeDiscussionResponse = {
+    id: number;
+    sourceId: number;
+    repositoryId: number | null;
+    itemType: KnowledgeDiscussionItemType;
+    externalIid: number;
+    title: string;
+    state: KnowledgeDiscussionState;
+    author: string | null;
+    url: string | null;
+    labelList: string[];
+    filePathList: string[];
+    body: string;
+    commentCount: number;
+    rawHash: string;
+    distilledNoteId: number | null;
+    externalUpdatedAt: string | null;
+    createdAt: string;
+    updatedAt: string;
+};
+
+export type KnowledgeDiscussionIngestResponse = {
+    discussion: KnowledgeDiscussionResponse;
+    unchanged: boolean;
+    noteId: number | null;
+    notePath: string;
+    chunkCount: number;
+};
+
+export type KnowledgeGraphNodeResponse = {
+    noteId: number;
+    sourceId: number;
+    sourceName: string;
+    path: string;
+    title: string;
+};
+
+export type KnowledgeGraphEdgeResponse = {
+    fromNoteId: number;
+    toNoteId: number;
+    fromPath: string;
+    toPath: string;
+};
+
+export type KnowledgeGraphResponse = {
+    nodeList: KnowledgeGraphNodeResponse[];
+    edgeList: KnowledgeGraphEdgeResponse[];
+};

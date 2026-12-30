@@ -16,6 +16,7 @@ import { getWorkspaceRoot } from "../git-provider/workspace.js";
 import { decrypt } from "../util/encrypt.js";
 import { log, logError } from "../util/log.js";
 import { chunkMarkdownNote } from "./chunker.js";
+import { reprocessSourceDiscussionList } from "./discussion.service.js";
 import { enqueueSourceEmbedding } from "./embedding.service.js";
 import {
     computeContentHash,
@@ -319,6 +320,9 @@ async function runSyncKnowledgeSource(
     }
     if (source.sourceType === "external_rag") {
         throw new Error(`External RAG knowledge source cannot be synced: ${sourceId}`);
+    }
+    if (source.sourceType === "git_discussion") {
+        return await reprocessSourceDiscussionList(sourceId, deps);
     }
 
     await dbInstance

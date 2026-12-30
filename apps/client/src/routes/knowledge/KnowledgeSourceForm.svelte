@@ -532,7 +532,7 @@
             includePathList: splitCommaList(includePathText, ["."]),
             excludePathList: splitCommaList(excludePathText, []),
             extensionList: splitCommaList(extensionText, [".md"]),
-            syncIntervalMinute: parsedInterval,
+            syncIntervalMinute: sourceType === "git_discussion" ? 0 : parsedInterval,
             maxNoteCharacterCount: parsedMaxNote,
             maxSearchResultCount: parsedMaxResult,
         };
@@ -563,7 +563,7 @@
 
         <div class="space-y-2">
             <FieldTitle>Source type</FieldTitle>
-            <div class="grid gap-2.5 sm:grid-cols-3">
+            <div class="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 <div class="rounded-lg border border-border p-2.5">
                     <Radio name="sourceType" value="git_repository" bind:group={sourceType} label="Git repository" />
                     <Description class="mt-0.5 mb-0 pl-7 text-xs">Central wiki or project repo</Description>
@@ -571,6 +571,10 @@
                 <div class="rounded-lg border border-border p-2.5">
                     <Radio name="sourceType" value="local_directory" bind:group={sourceType} label="Local directory" />
                     <Description class="mt-0.5 mb-0 pl-7 text-xs">Mounted folder in container</Description>
+                </div>
+                <div class="rounded-lg border border-border p-2.5">
+                    <Radio name="sourceType" value="git_discussion" bind:group={sourceType} label="Issues & PRs" />
+                    <Description class="mt-0.5 mb-0 pl-7 text-xs">Closed threads from webhooks</Description>
                 </div>
                 <div class="rounded-lg border border-border p-2.5">
                     <Radio name="sourceType" value="external_rag" bind:group={sourceType} label="External RAG" />
@@ -811,7 +815,17 @@
             </div>
         {/if}
 
-        {#if sourceType !== "external_rag"}
+        {#if sourceType === "git_discussion"}
+            <div class="rounded-lg border border-border p-3.5">
+                <Description class="mb-0 text-xs">
+                    Signet automatically captures closed Issues and merged or closed Pull Requests from webhooks,
+                    preserves the full raw thread in SQLite, filters trivial comments, and links cross-referenced
+                    items into the knowledge graph.
+                </Description>
+            </div>
+        {/if}
+
+        {#if sourceType !== "external_rag" && sourceType !== "git_discussion"}
             <FormField
                 label="Include paths"
                 description="Comma separated prefixes. Click chips to toggle multiple or use . for root">
@@ -846,7 +860,7 @@
             </div>
         </div>
 
-        {#if sourceType !== "external_rag"}
+        {#if sourceType !== "external_rag" && sourceType !== "git_discussion"}
             <details class="group rounded-lg border border-border px-4 py-3">
                 <summary
                     class="cursor-pointer list-none text-xs font-semibold tracking-wide text-muted-foreground uppercase">

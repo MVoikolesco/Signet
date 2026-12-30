@@ -22,9 +22,15 @@ import {
     validateExternalRagUrl,
     type ExternalRagEndpointConfig,
 } from "../../knowledge/external-rag.service.js";
+import {
+    buildKnowledgeGraph,
+    listKnowledgeDiscussionBySourceId,
+    upsertKnowledgeDiscussion,
+} from "../../knowledge/discussion.service.js";
 import { getKnowledgeNote, listKnowledgeNoteBySourceId, searchKnowledge } from "../../knowledge/knowledge.service.js";
 import { syncKnowledgeSource } from "../../knowledge/source-sync.service.js";
 import { decrypt, encrypt } from "../../util/encrypt.js";
+import { knowledgeOpenApiSpec, renderKnowledgeSwaggerHtml } from "./knowledge.openapi.js";
 
 const HEADER_NAME_PATTERN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const CONTROL_CHAR_PATTERN = /[\r\n\0]/;
@@ -66,7 +72,7 @@ const knowledgeReindexSchema = z.object({
 const knowledgeSourceBaseSchema = z.object({
     name: z.string().trim().min(1).max(120),
     description: z.string().trim().max(1000).nullable().optional(),
-    sourceType: z.enum(["git_repository", "local_directory", "external_rag"]),
+    sourceType: z.enum(["git_repository", "local_directory", "external_rag", "git_discussion"]),
     enabled: z.boolean().optional(),
     isGlobalDefault: z.boolean().optional(),
     enabledForPrReview: z.boolean().optional(),
@@ -617,7 +623,9 @@ export const createKnowledgeSource: Handler = async (c) => {
                 extensionList: data.extensionList && data.extensionList.length > 0 ? data.extensionList : [".md"],
                 maxNoteCharacterCount: data.maxNoteCharacterCount ?? 12000,
                 maxSearchResultCount: data.maxSearchResultCount ?? 8,
-                syncIntervalMinute: data.syncIntervalMinute ?? (data.sourceType === "external_rag" ? 0 : 30),
+                syncIntervalMinute:
+                    data.syncIntervalMinute ??
+                    (data.sourceType === "external_rag" || data.sourceType === "git_discussion" ? 0 : 30),
             })
             .returning();
         return c.json(toKnowledgeSourceResponse(created), 201);
@@ -1008,4 +1016,81 @@ export const searchKnowledgeController: Handler = async (c) => {
 
     const resultList = await searchKnowledge(sourceList, query, { limit });
     return c.json(resultList, 200);
+};
+
+const discussionCommentSchema = z.object({
+    id: z.string().trim().min(1).max(200),
+    author: z.string().trim().max(200).nullable().optional(),
+    body: z.string().max(100_000),
+    createdAt: z.string().trim().max(100).nullable().optional(),
+    updatedAt: z.string().trim().max(100).nullable().optional(),
+    path: z.string().trim().max(500).nullable().optional(),
+    line: z.number().int().positive().nullable().optional(),
+});
+
+const discussionIngestSchema = z.object({
+    repositoryId: z.number().int().positive().nullable().optional(),
+    itemType: z.enum(["issue", "pull_request"]),
+    externalIid: z.number().int().positive(),
+    title: z.string().trim().min(1).max(500),
+    state: z.enum(["open", "closed", "merged"]),
+    author: z.string().trim().max(200).nullable().optional(),
+    url: z.string().trim().max(1000).nullable().optional(),
+    labelList: z.array(z.string().trim().min(1).max(100)).max(100).optional(),
+    filePathList: z.array(z.string().trim().min(1).max(500)).max(500).optional(),
+    body: z.string().max(200_000).optional(),
+    commentList: z.array(discussionCommentSchema).max(1000).optional(),
+    externalUpdatedAt: z.string().trim().max(100).nullable().optional(),
+});
+
+export const listKnowledgeDiscussionController: Handler = async (c) => {
+    const sourceId = parsePositiveId(c.req.param("id"));
+    if (!sourceId) return c.json({ error: "Invalid knowledge source ID" }, 400);
+
+    const [source] = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.id, sourceId)).limit(1);
+    if (!source) return c.json({ error: "Knowledge source not found" }, 404);
+
+    const discussionList = await listKnowledgeDiscussionBySourceId(sourceId);
+    return c.json(discussionList, 200);
+};
+
+export const ingestKnowledgeDiscussionController: Handler = async (c) => {
+    const sourceId = parsePositiveId(c.req.param("id"));
+    if (!sourceId) return c.json({ error: "Invalid knowledge source ID" }, 400);
+
+    const [source] = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.id, sourceId)).limit(1);
+    if (!source) return c.json({ error: "Knowledge source not found" }, 404);
+    if (source.sourceType === "external_rag") {
+        return c.json({ error: "Discussions cannot be ingested into an external_rag source" }, 400);
+    }
+
+    const rawBody = await c.req.json().catch(() => null);
+    const parsed = discussionIngestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+        return c.json({ error: "Invalid discussion payload", details: parsed.error.flatten() }, 400);
+    }
+
+    const result = await upsertKnowledgeDiscussion(sourceId, parsed.data);
+    return c.json(result, 200);
+};
+
+export const getKnowledgeGraphController: Handler = async (c) => {
+    const rawSourceId = c.req.query("sourceId")?.trim();
+    let sourceId: number | undefined;
+    if (rawSourceId) {
+        const parsedId = parsePositiveId(rawSourceId);
+        if (!parsedId) return c.json({ error: "Invalid sourceId" }, 400);
+        sourceId = parsedId;
+    }
+
+    const graph = await buildKnowledgeGraph(sourceId);
+    return c.json(graph, 200);
+};
+
+export const getKnowledgeOpenApiController: Handler = (c) => {
+    return c.json(knowledgeOpenApiSpec, 200);
+};
+
+export const getKnowledgeSwaggerDocsController: Handler = (c) => {
+    return c.html(renderKnowledgeSwaggerHtml(), 200);
 };

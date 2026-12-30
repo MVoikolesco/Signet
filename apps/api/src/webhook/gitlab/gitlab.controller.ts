@@ -8,6 +8,7 @@ import type {
 } from "@gitbeaker/rest";
 import type { Context } from "hono";
 import { GitLabProvider } from "../../git-provider/gitlab.js";
+import { queueClosedDiscussionIngest } from "../../knowledge/discussion.service.js";
 import { log, logError } from "../../util/log.js";
 import { isBotMentioned, isReviewRequested, shouldSkipReplyWithoutMention } from "../../util/mention.js";
 import { isAllowedTargetBranch } from "../../util/allowed-target-branch.js";
@@ -126,6 +127,33 @@ const handleGitLabPullRequestWebhook: HandleGitLabPullRequestWebhook = async (
     const action = pullRequest?.action ?? "";
     if (!action) {
         return new Response(JSON.stringify({ message: "No action found" }), { status: 200 });
+    }
+
+    if ((action === "merge" || action === "close") && pullRequest.iid != null) {
+        const mrAttrs = pullRequest as {
+            iid: number;
+            title?: string;
+            description?: string | null;
+            state?: string;
+            url?: string;
+            updated_at?: string;
+        };
+        queueClosedDiscussionIngest(
+            repository,
+            {
+                itemType: "pull_request",
+                externalIid: mrAttrs.iid,
+                state: action === "merge" || mrAttrs.state === "merged" ? "merged" : "closed",
+                url: mrAttrs.url ?? null,
+                title: mrAttrs.title ?? null,
+                body: mrAttrs.description ?? null,
+                externalUpdatedAt: mrAttrs.updated_at ?? null,
+            },
+            () => new GitLabProvider(access.baseUrl, token, project.id),
+        );
+        return new Response(JSON.stringify({ message: "Queued closed merge request for knowledge ingestion" }), {
+            status: 200,
+        });
     }
 
     const isDraft = Boolean(
@@ -385,6 +413,33 @@ type HandleGitLabIssueWebhook = (
 
 const handleGitLabIssueWebhook: HandleGitLabIssueWebhook = async (payload, repository, modelProvider, access) => {
     const action = payload.object_attributes?.action ?? "";
+    if (action === "close" && payload.object_attributes?.iid != null && repository.accessToken) {
+        const issueAttrs = payload.object_attributes as {
+            iid: number;
+            title?: string;
+            description?: string | null;
+            url?: string;
+            updated_at?: string;
+        };
+        const token = repository.accessToken;
+        queueClosedDiscussionIngest(
+            repository,
+            {
+                itemType: "issue",
+                externalIid: issueAttrs.iid,
+                state: "closed",
+                url: issueAttrs.url ?? null,
+                title: issueAttrs.title ?? null,
+                body: issueAttrs.description ?? null,
+                externalUpdatedAt: issueAttrs.updated_at ?? null,
+            },
+            () => new GitLabProvider(access.baseUrl, token, payload.project.id),
+        );
+        return new Response(JSON.stringify({ message: "Queued closed issue for knowledge ingestion" }), {
+            status: 200,
+        });
+    }
+
     if (action !== "open") {
         return new Response(JSON.stringify({ message: `Skipped: action '${action}'` }), {
             status: 200,
