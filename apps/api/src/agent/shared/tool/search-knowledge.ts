@@ -50,8 +50,7 @@ export function searchKnowledgeTool(
             const parsed = searchKnowledgeInputSchema.safeParse(args);
             if (!parsed.success) return { error: z.prettifyError(parsed.error) };
 
-            const limit =
-                parsed.data.limit ?? (maxSearchResultCount != null ? maxSearchResultCount : undefined);
+            const limit = parsed.data.limit ?? (maxSearchResultCount != null ? maxSearchResultCount : undefined);
             const resultList = await searchKnowledge(
                 sourceList,
                 parsed.data.query,

@@ -205,9 +205,7 @@ export async function discoverLocalReviewContext(
     if (shouldCheckEnvHygiene) {
         try {
             const rootEntryList = await workspace.list("");
-            const rootFileNameList = rootEntryList
-                .filter((entry) => entry.type === "file")
-                .map((entry) => entry.name);
+            const rootFileNameList = rootEntryList.filter((entry) => entry.type === "file").map((entry) => entry.name);
 
             if (rootFileNameList.includes(".gitignore")) {
                 addRelatedFile("*", {

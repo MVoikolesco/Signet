@@ -22,11 +22,7 @@ import {
     validateExternalRagUrl,
     type ExternalRagEndpointConfig,
 } from "../../knowledge/external-rag.service.js";
-import {
-    getKnowledgeNote,
-    listKnowledgeNoteBySourceId,
-    searchKnowledge,
-} from "../../knowledge/knowledge.service.js";
+import { getKnowledgeNote, listKnowledgeNoteBySourceId, searchKnowledge } from "../../knowledge/knowledge.service.js";
 import { syncKnowledgeSource } from "../../knowledge/source-sync.service.js";
 import { decrypt, encrypt } from "../../util/encrypt.js";
 
@@ -362,7 +358,10 @@ function resolveExternalRagWriteConfig(input: {
             const parsedHeaderMap = parseExtraHeaderJson(binding.rawExtraHeaderCandidate);
             extraHeaderJson = Object.keys(parsedHeaderMap).length > 0 ? JSON.stringify(parsedHeaderMap) : null;
         } catch (error) {
-            return { ok: false, error: error instanceof Error ? error.message : "External RAG extra headers are invalid" };
+            return {
+                ok: false,
+                error: error instanceof Error ? error.message : "External RAG extra headers are invalid",
+            };
         }
     }
 
@@ -413,8 +412,7 @@ export const updateKnowledgeEngine: Handler = async (c) => {
 
     const nextMode = patch.mode ?? existing.mode;
     const nextConnectionType = patch.connectionType ?? existing.connectionType;
-    const nextModelProviderId =
-        patch.modelProviderId !== undefined ? patch.modelProviderId : existing.modelProviderId;
+    const nextModelProviderId = patch.modelProviderId !== undefined ? patch.modelProviderId : existing.modelProviderId;
     const nextEmbeddingModel =
         patch.embeddingModel !== undefined
             ? patch.embeddingModel && patch.embeddingModel.length > 0
@@ -433,10 +431,7 @@ export const updateKnowledgeEngine: Handler = async (c) => {
             try {
                 nextCustomBaseUrl = normalizeEmbeddingBaseUrl(patch.customBaseUrl);
             } catch (error) {
-                return c.json(
-                    { error: error instanceof Error ? error.message : "Embedding base URL is invalid" },
-                    400,
-                );
+                return c.json({ error: error instanceof Error ? error.message : "Embedding base URL is invalid" }, 400);
             }
         }
         customBaseUrlChanged = nextCustomBaseUrl !== prevNormalizedCustomBaseUrl;
@@ -535,11 +530,7 @@ export const findKnowledgeSourceById: Handler = async (c) => {
     const sourceId = parsePositiveId(c.req.param("id"));
     if (!sourceId) return c.json({ error: "Invalid knowledge source ID" }, 400);
 
-    const [source] = await db
-        .select()
-        .from(knowledgeSourceTable)
-        .where(eq(knowledgeSourceTable.id, sourceId))
-        .limit(1);
+    const [source] = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.id, sourceId)).limit(1);
     if (!source) return c.json({ error: "Knowledge source not found" }, 404);
     return c.json(toKnowledgeSourceResponse(source), 200);
 };
@@ -616,20 +607,17 @@ export const createKnowledgeSource: Handler = async (c) => {
                     data.sourceType === "git_repository" && data.provider === "github"
                         ? (data.githubInstallationId ?? null)
                         : null,
-                externalRepositoryId:
-                    data.sourceType === "git_repository" ? (data.externalRepositoryId ?? null) : null,
+                externalRepositoryId: data.sourceType === "git_repository" ? (data.externalRepositoryId ?? null) : null,
                 repositoryPath: data.sourceType === "git_repository" ? (data.repositoryPath ?? null) : null,
                 branch: data.branch ?? "main",
                 localPath: data.sourceType === "local_directory" ? (data.localPath ?? null) : null,
                 ...externalRagValues,
                 includePathList: data.includePathList && data.includePathList.length > 0 ? data.includePathList : ["."],
-                excludePathList:
-                    data.excludePathList ?? [".git", ".obsidian", "node_modules", "img"],
+                excludePathList: data.excludePathList ?? [".git", ".obsidian", "node_modules", "img"],
                 extensionList: data.extensionList && data.extensionList.length > 0 ? data.extensionList : [".md"],
                 maxNoteCharacterCount: data.maxNoteCharacterCount ?? 12000,
                 maxSearchResultCount: data.maxSearchResultCount ?? 8,
-                syncIntervalMinute:
-                    data.syncIntervalMinute ?? (data.sourceType === "external_rag" ? 0 : 30),
+                syncIntervalMinute: data.syncIntervalMinute ?? (data.sourceType === "external_rag" ? 0 : 30),
             })
             .returning();
         return c.json(toKnowledgeSourceResponse(created), 201);
@@ -893,11 +881,7 @@ export const testKnowledgeSourceById: Handler = async (c) => {
     const sourceId = parsePositiveId(c.req.param("id"));
     if (!sourceId) return c.json({ error: "Invalid knowledge source ID" }, 400);
 
-    const [source] = await db
-        .select()
-        .from(knowledgeSourceTable)
-        .where(eq(knowledgeSourceTable.id, sourceId))
-        .limit(1);
+    const [source] = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.id, sourceId)).limit(1);
     if (!source) return c.json({ error: "Knowledge source not found" }, 404);
     if (source.sourceType !== "external_rag") {
         return c.json({ error: "Only external RAG sources support connectivity tests" }, 400);
@@ -990,11 +974,7 @@ export const findKnowledgeNote: Handler = async (c) => {
     const sourceId = parsePositiveId(c.req.param("id"));
     if (!sourceId) return c.json({ error: "Invalid knowledge source ID" }, 400);
 
-    const [source] = await db
-        .select()
-        .from(knowledgeSourceTable)
-        .where(eq(knowledgeSourceTable.id, sourceId))
-        .limit(1);
+    const [source] = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.id, sourceId)).limit(1);
     if (!source) return c.json({ error: "Knowledge source not found" }, 404);
 
     const path = c.req.query("path")?.trim();
@@ -1021,15 +1001,9 @@ export const searchKnowledgeController: Handler = async (c) => {
     if (rawSourceId) {
         const sourceId = parsePositiveId(rawSourceId);
         if (!sourceId) return c.json({ error: "Invalid sourceId" }, 400);
-        sourceList = await db
-            .select()
-            .from(knowledgeSourceTable)
-            .where(eq(knowledgeSourceTable.id, sourceId));
+        sourceList = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.id, sourceId));
     } else {
-        sourceList = await db
-            .select()
-            .from(knowledgeSourceTable)
-            .where(eq(knowledgeSourceTable.enabled, true));
+        sourceList = await db.select().from(knowledgeSourceTable).where(eq(knowledgeSourceTable.enabled, true));
     }
 
     const resultList = await searchKnowledge(sourceList, query, { limit });

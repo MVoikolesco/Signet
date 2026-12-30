@@ -22,7 +22,6 @@ if (process.env.PROVAL_REPO_BULK_TEST_CHILD !== "1") {
         migrate,
         knowledgeSourceTable,
         modelProviderTable,
-        repositoryKnowledgeSourceTable,
         repositoryTable,
     } = await import("@proval/db");
     const { encrypt } = await import("../../util/encrypt.js");

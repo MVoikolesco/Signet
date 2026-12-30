@@ -656,9 +656,7 @@
                 options={reasoningEffortSelectOptionList} />
         </div>
         <div>
-            <FormField
-                label="Language"
-                description="Leave empty to inherit the global default language from Settings">
+            <FormField label="Language" description="Leave empty to inherit the global default language from Settings">
                 {#snippet children({ id })}
                     <InputCombobox
                         {id}
@@ -979,7 +977,8 @@
                                         {#if source.sourceType === "external_rag"}
                                             (external rag)
                                         {:else}
-                                            ({source.sourceType === "git_repository" ? "git" : "local"} · {source.noteCount} notes)
+                                            ({source.sourceType === "git_repository" ? "git" : "local"} · {source.noteCount}
+                                            notes)
                                         {/if}
                                     </span>
                                 </span>

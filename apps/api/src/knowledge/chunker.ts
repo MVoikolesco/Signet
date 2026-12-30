@@ -33,14 +33,8 @@ type ContentBlock = {
 
 const BLOCK_SEPARATOR = "\n\n";
 
-export function computeChunkContentHash(
-    title: string,
-    headingPath: string,
-    content: string,
-): string {
-    return createHash("sha256")
-        .update(`${title}\n${headingPath}\n${content}`, "utf8")
-        .digest("hex");
+export function computeChunkContentHash(title: string, headingPath: string, content: string): string {
+    return createHash("sha256").update(`${title}\n${headingPath}\n${content}`, "utf8").digest("hex");
 }
 
 function stripLeadingFrontmatter(normalized: string): string {
@@ -112,10 +106,7 @@ function segmentHeadingSectionList(markdown: string): SectionDraft[] {
         const heading = parseAtxHeading(line);
         if (heading) {
             flushCurrent();
-            while (
-                headingStack.length > 0 &&
-                headingStack[headingStack.length - 1].level >= heading.level
-            ) {
+            while (headingStack.length > 0 && headingStack[headingStack.length - 1].level >= heading.level) {
                 headingStack.pop();
             }
             headingStack.push(heading);
@@ -283,11 +274,7 @@ function isAncestorHeading(ancestor: string, candidate: string): boolean {
 }
 
 function sharesParentHeading(first: string, second: string): boolean {
-    return (
-        first.length > 0 &&
-        second.length > 0 &&
-        getParentHeadingPath(first) === getParentHeadingPath(second)
-    );
+    return first.length > 0 && second.length > 0 && getParentHeadingPath(first) === getParentHeadingPath(second);
 }
 
 function pickMergeDirection(sectionList: SectionDraft[], index: number): "prev" | "next" | null {
@@ -297,12 +284,10 @@ function pickMergeDirection(sectionList: SectionDraft[], index: number): "prev" 
 
     const canMergePrev =
         prev !== undefined &&
-        prev.content.length + BLOCK_SEPARATOR.length + current.content.length <=
-            KNOWLEDGE_CHUNK_MAX_CHAR;
+        prev.content.length + BLOCK_SEPARATOR.length + current.content.length <= KNOWLEDGE_CHUNK_MAX_CHAR;
     const canMergeNext =
         next !== undefined &&
-        current.content.length + BLOCK_SEPARATOR.length + next.content.length <=
-            KNOWLEDGE_CHUNK_MAX_CHAR;
+        current.content.length + BLOCK_SEPARATOR.length + next.content.length <= KNOWLEDGE_CHUNK_MAX_CHAR;
 
     if (!canMergePrev && !canMergeNext) return null;
 
@@ -363,11 +348,7 @@ function mergeSmallSectionList(inputList: SectionDraft[]): SectionDraft[] {
     return resultList;
 }
 
-export function chunkMarkdownNote(
-    relativePath: string,
-    title: string,
-    content: string,
-): KnowledgeChunkDraft[] {
+export function chunkMarkdownNote(relativePath: string, title: string, content: string): KnowledgeChunkDraft[] {
     void relativePath;
     const normalized = content.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
     const withoutFrontmatter = stripLeadingFrontmatter(normalized).trim();

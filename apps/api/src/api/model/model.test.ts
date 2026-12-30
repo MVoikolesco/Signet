@@ -18,7 +18,14 @@ if (process.env.PROVAL_MODEL_TEST_CHILD !== "1") {
     process.env.DB_FILE_NAME = ":memory:";
     process.env.ENCRYPTION_KEY = Buffer.alloc(32, 1).toString("base64");
     const { Hono } = await import("hono");
-    const { default: db, migrate, eq, instanceSettingTable, modelProviderTable, userTable } = await import("@proval/db");
+    const {
+        default: db,
+        migrate,
+        eq,
+        instanceSettingTable,
+        modelProviderTable,
+        userTable,
+    } = await import("@proval/db");
     const { encrypt } = await import("../../util/encrypt.js");
     const { Sender } = await import("../../agent/llm/sender.js");
     const { ModelProviderService, createModelProviderSender } = await import("./model.service.js");
@@ -443,7 +450,6 @@ if (process.env.PROVAL_MODEL_TEST_CHILD !== "1") {
                     email: `${id}@example.test`,
                     passwordHash: "hash",
                     role,
-                    name: id,
                     createdAt: now,
                     updatedAt: now,
                 })
@@ -453,7 +459,7 @@ if (process.env.PROVAL_MODEL_TEST_CHILD !== "1") {
                 id,
                 email: `${id}@example.test`,
                 role,
-                name: id,
+                lastActiveAt: null,
                 createdAt: now,
                 updatedAt: now,
             };
@@ -631,9 +637,9 @@ if (process.env.PROVAL_MODEL_TEST_CHILD !== "1") {
 
             actor = maintainerA;
             for (const targetId of [adminProvider.id, otherProvider.id, legacyProvider.id]) {
-                expect((await sendJson(roleApp, `/model-provider/${targetId}`, "PUT", { label: "Hacked" })).status).toBe(
-                    403,
-                );
+                expect(
+                    (await sendJson(roleApp, `/model-provider/${targetId}`, "PUT", { label: "Hacked" })).status,
+                ).toBe(403);
                 expect(
                     (await sendJson(roleApp, `/model-provider/${targetId}/api-key`, "PATCH", { value: "hacked" }))
                         .status,
@@ -716,9 +722,9 @@ if (process.env.PROVAL_MODEL_TEST_CHILD !== "1") {
             expect(detailRes.status).toBe(200);
             expect((await detailRes.json()).canEdit).toBe(false);
 
-            expect((await sendJson(roleApp, "/model-provider", "POST", { ...config, label: "User Create" })).status).toBe(
-                403,
-            );
+            expect(
+                (await sendJson(roleApp, "/model-provider", "POST", { ...config, label: "User Create" })).status,
+            ).toBe(403);
             expect(
                 (await sendJson(roleApp, "/model-provider/verify", "POST", { ...config, modelName: "test-model" }))
                     .status,

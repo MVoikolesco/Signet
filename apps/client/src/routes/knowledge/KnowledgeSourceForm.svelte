@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { SvelteSet } from "svelte/reactivity";
     import Button from "$lib/components/atom/Button.svelte";
     import Description from "$lib/components/atom/Description.svelte";
     import FieldTitle from "$lib/components/atom/FieldTitle.svelte";
@@ -95,9 +96,7 @@
     }
 
     function formatProviderKey(option: ProviderOption): string {
-        return option.type === "github"
-            ? `github:${option.githubInstallationId}`
-            : `${option.type}:${option.accessId}`;
+        return option.type === "github" ? `github:${option.githubInstallationId}` : `${option.type}:${option.accessId}`;
     }
 
     function findInitialProviderKey(source: KnowledgeSourceResponse | null): string {
@@ -139,9 +138,7 @@
     let externalRagTestResult = $state<ExternalRagTestResponse | null>(null);
 
     let includePathText = $state((initial?.includePathList ?? ["."]).join(", "));
-    let excludePathText = $state(
-        (initial?.excludePathList ?? [".git", ".obsidian", "node_modules", "img"]).join(", "),
-    );
+    let excludePathText = $state((initial?.excludePathList ?? [".git", ".obsidian", "node_modules", "img"]).join(", "));
     let extensionText = $state((initial?.extensionList ?? [".md"]).join(", "));
     let syncIntervalMinute = $state(String(initial?.syncIntervalMinute ?? 30));
     let maxNoteCharacterCount = $state(String(initial?.maxNoteCharacterCount ?? 12000));
@@ -187,15 +184,15 @@
     const externalRagUrlChanged = $derived(
         Boolean(
             hasSavedExternalRagSecret &&
-                initialExternalRagUrlNormalized !== null &&
-                currentExternalRagUrlNormalized !== initialExternalRagUrlNormalized,
+            initialExternalRagUrlNormalized !== null &&
+            currentExternalRagUrlNormalized !== initialExternalRagUrlNormalized,
         ),
     );
     const willKeepSavedExternalRagSecret = $derived(
         Boolean(
             hasSavedExternalRagSecret &&
-                initialExternalRagUrlNormalized !== null &&
-                currentExternalRagUrlNormalized === initialExternalRagUrlNormalized,
+            initialExternalRagUrlNormalized !== null &&
+            currentExternalRagUrlNormalized === initialExternalRagUrlNormalized,
         ),
     );
 
@@ -240,7 +237,7 @@
     }
 
     function parseIncludePathList(value: string): string[] {
-        const seen = new Set<string>();
+        const seen = new SvelteSet<string>();
         const list: string[] = [];
         for (const raw of value.split(",")) {
             const trimmed = raw.trim();
@@ -449,11 +446,7 @@
                 await openAlert("Custom header name is required for header auth");
                 return;
             }
-            if (
-                externalRagAuthType !== "none" &&
-                !externalRagAuthSecret.trim() &&
-                !willKeepSavedExternalRagSecret
-            ) {
+            if (externalRagAuthType !== "none" && !externalRagAuthSecret.trim() && !willKeepSavedExternalRagSecret) {
                 await openAlert(
                     externalRagUrlChanged
                         ? "Reenter the auth secret because the endpoint URL changed"
@@ -485,8 +478,7 @@
                 localPath: null,
                 externalRagUrl: externalRagUrl.trim(),
                 externalRagAuthType,
-                externalRagAuthHeaderName:
-                    externalRagAuthType === "header" ? externalRagAuthHeaderName.trim() : null,
+                externalRagAuthHeaderName: externalRagAuthType === "header" ? externalRagAuthHeaderName.trim() : null,
                 externalRagTimeoutSecond: parsedTimeout,
                 externalRagExtraHeaderJson: externalRagExtraHeaderJson.trim() || null,
                 includePathList: ["."],
@@ -573,34 +565,16 @@
             <FieldTitle>Source type</FieldTitle>
             <div class="grid gap-2.5 sm:grid-cols-3">
                 <div class="rounded-lg border border-border p-2.5">
-                    <Radio
-                        name="sourceType"
-                        value="git_repository"
-                        bind:group={sourceType}
-                        label="Git repository" />
-                    <Description class="mt-0.5 mb-0 pl-7 text-xs">
-                        Central wiki or project repo
-                    </Description>
+                    <Radio name="sourceType" value="git_repository" bind:group={sourceType} label="Git repository" />
+                    <Description class="mt-0.5 mb-0 pl-7 text-xs">Central wiki or project repo</Description>
                 </div>
                 <div class="rounded-lg border border-border p-2.5">
-                    <Radio
-                        name="sourceType"
-                        value="local_directory"
-                        bind:group={sourceType}
-                        label="Local directory" />
-                    <Description class="mt-0.5 mb-0 pl-7 text-xs">
-                        Mounted folder in container
-                    </Description>
+                    <Radio name="sourceType" value="local_directory" bind:group={sourceType} label="Local directory" />
+                    <Description class="mt-0.5 mb-0 pl-7 text-xs">Mounted folder in container</Description>
                 </div>
                 <div class="rounded-lg border border-border p-2.5">
-                    <Radio
-                        name="sourceType"
-                        value="external_rag"
-                        bind:group={sourceType}
-                        label="External RAG" />
-                    <Description class="mt-0.5 mb-0 pl-7 text-xs">
-                        HTTP search API endpoint
-                    </Description>
+                    <Radio name="sourceType" value="external_rag" bind:group={sourceType} label="External RAG" />
+                    <Description class="mt-0.5 mb-0 pl-7 text-xs">HTTP search API endpoint</Description>
                 </div>
             </div>
         </div>
@@ -740,7 +714,8 @@
                             rows="3"
                             bind:value={externalRagExtraHeaderJson}
                             placeholder={'{"X-Tenant": "acme"}'}
-                            class="w-full rounded-lg bg-input-background px-4 py-2.5 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"></textarea>
+                            class="w-full rounded-lg bg-input-background px-4 py-2.5 font-mono text-xs text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                        </textarea>
                     {/snippet}
                 </FormField>
 
@@ -794,10 +769,12 @@
                     </summary>
                     <div class="mt-3 space-y-3 text-xs text-muted-foreground">
                         <p>
-                            Request uses <code class="font-mono text-foreground">POST &lt;externalRagUrl&gt;</code> with
-                            <code class="font-mono text-foreground">Content-Type: application/json</code>,
-                            <code class="font-mono text-foreground">User-Agent: Signet</code>, optional auth header, and
-                            optional extra headers.
+                            Request uses <code class="font-mono text-foreground">POST &lt;externalRagUrl&gt;</code>
+                            with
+                            <code class="font-mono text-foreground">Content-Type: application/json</code>
+                            ,
+                            <code class="font-mono text-foreground">User-Agent: Signet</code>
+                            , optional auth header, and optional extra headers.
                         </p>
                         <div>
                             <p class="mb-1 font-medium text-foreground">Request body</p>
@@ -812,11 +789,14 @@
                                 class="overflow-x-auto rounded-lg bg-muted p-3 font-mono text-xs text-foreground">{externalRagResponseExample}</pre>
                         </div>
                         <p>
-                            Each item requires non empty <code class="font-mono text-foreground">content</code>.
-                            <code class="font-mono text-foreground">path</code> falls back to url, title, or external.
-                            <code class="font-mono text-foreground">title</code> falls back to path. HTTP 200 with
-                            <code class="font-mono text-foreground">{'{"results": []}'}</code> passes the connectivity
-                            test.
+                            Each item requires non empty <code class="font-mono text-foreground">content</code>
+                            .
+                            <code class="font-mono text-foreground">path</code>
+                            falls back to url, title, or external.
+                            <code class="font-mono text-foreground">title</code>
+                            falls back to path. HTTP 200 with
+                            <code class="font-mono text-foreground">{'{"results": []}'}</code>
+                            passes the connectivity test.
                         </p>
                     </div>
                 </details>

@@ -6,7 +6,6 @@ import {
     type InstanceSettingApplyReviewDefaultInput,
     type InstanceSettingUpdateInput,
     type InstanceUserPromptUpdateInput,
-    type UserRole,
     type UserRoleUpdateInput,
 } from "@proval/types";
 import { authService, SESSION_COOKIE_NAME } from "./auth.service.js";
@@ -146,11 +145,11 @@ export const updateUserRole = async (c: Context<{ Variables: AuthVariables }>) =
     }
     const body = await c.req.json<Partial<UserRoleUpdateInput>>().catch(() => null);
     const role = body?.role;
-    if (typeof role !== "string" || !userRoleValueList.includes(role as UserRole)) {
+    if (typeof role !== "string" || !userRoleValueList.includes(role)) {
         return c.json({ error: "Invalid role" }, 400);
     }
     try {
-        const updated = await authService.updateUserRole(id, role as UserRole, actor.id);
+        const updated = await authService.updateUserRole(id, role, actor.id);
         return c.json(updated, 200);
     } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

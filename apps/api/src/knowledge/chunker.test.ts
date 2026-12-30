@@ -166,19 +166,11 @@ describe("knowledge markdown chunker", () => {
     it("handles empty, whitespace only, YAML frontmatter only, and headingless notes cleanly", () => {
         expect(chunkMarkdownNote("empty.md", "Empty", "")).toEqual([]);
         expect(chunkMarkdownNote("space.md", "Space", "   \n\t\r\n  ")).toEqual([]);
-        expect(
-            chunkMarkdownNote(
-                "meta.md",
-                "Meta",
-                "---\ntitle: Only Metadata\ntags:\n  - docs\n---\n\n   ",
-            ),
-        ).toEqual([]);
-        expect(
-            chunkMarkdownNote("meta-no-newline.md", "Meta", "---\ntitle: End\n---"),
-        ).toEqual([]);
-        expect(
-            chunkMarkdownNote("meta-empty.md", "Meta", "---\n---"),
-        ).toEqual([]);
+        expect(chunkMarkdownNote("meta.md", "Meta", "---\ntitle: Only Metadata\ntags:\n  - docs\n---\n\n   ")).toEqual(
+            [],
+        );
+        expect(chunkMarkdownNote("meta-no-newline.md", "Meta", "---\ntitle: End\n---")).toEqual([]);
+        expect(chunkMarkdownNote("meta-empty.md", "Meta", "---\n---")).toEqual([]);
 
         const headingless = [
             "---",
@@ -222,9 +214,7 @@ describe("knowledge markdown chunker", () => {
         const bodyDiffHash = computeChunkContentHash("Guide", "Parent > Child", "Changed text");
 
         expect(firstHash).toBe(sameHash);
-        expect(firstHash).toBe(
-            createHash("sha256").update("Guide\nParent > Child\nBody text", "utf8").digest("hex"),
-        );
+        expect(firstHash).toBe(createHash("sha256").update("Guide\nParent > Child\nBody text", "utf8").digest("hex"));
         expect(firstHash).toHaveLength(64);
         expect(firstHash).not.toBe(titleDiffHash);
         expect(firstHash).not.toBe(pathDiffHash);
@@ -234,16 +224,8 @@ describe("knowledge markdown chunker", () => {
         const sectionTwoOriginal = `# Second\n\n${makeParagraph("second", 320)}`;
         const sectionTwoUpdated = `# Second\n\n${makeParagraph("second-updated", 320)}`;
 
-        const originalList = chunkMarkdownNote(
-            "doc.md",
-            "Doc",
-            `${sectionOne}\n\n${sectionTwoOriginal}`,
-        );
-        const updatedList = chunkMarkdownNote(
-            "doc.md",
-            "Doc",
-            `${sectionOne}\n\n${sectionTwoUpdated}`,
-        );
+        const originalList = chunkMarkdownNote("doc.md", "Doc", `${sectionOne}\n\n${sectionTwoOriginal}`);
+        const updatedList = chunkMarkdownNote("doc.md", "Doc", `${sectionOne}\n\n${sectionTwoUpdated}`);
 
         expect(originalList).toHaveLength(2);
         expect(updatedList).toHaveLength(2);

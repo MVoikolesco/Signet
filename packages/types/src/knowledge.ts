@@ -64,14 +64,7 @@ export type KnowledgeSourceResponse = Omit<KnowledgeSource, "externalRagAuthSecr
 
 export type KnowledgeSourceCreateInput = Omit<
     KnowledgeSourceInsert,
-    | "id"
-    | "lastSyncedAt"
-    | "lastSyncSha"
-    | "lastSyncStatus"
-    | "lastSyncError"
-    | "noteCount"
-    | "createdAt"
-    | "updatedAt"
+    "id" | "lastSyncedAt" | "lastSyncSha" | "lastSyncStatus" | "lastSyncError" | "noteCount" | "createdAt" | "updatedAt"
 >;
 
 export type KnowledgeSourceUpdateInput = Partial<KnowledgeSourceCreateInput>;

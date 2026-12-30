@@ -977,7 +977,10 @@ export class ActivityService {
                 try {
                     knowledgeContext = await resolveRepositoryKnowledgeSourceList(activity.repositoryId, "pr_review");
                 } catch (knowledgeError) {
-                    logError("Failed to resolve knowledge context for PR review; continuing without it", knowledgeError);
+                    logError(
+                        "Failed to resolve knowledge context for PR review; continuing without it",
+                        knowledgeError,
+                    );
                 }
                 await runWithActivity(id, (activityId) =>
                     runPullRequestReview({

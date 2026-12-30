@@ -168,7 +168,9 @@ export function getKnowledgeNote(
     const normalized = normalizeLookupPath(ref.path);
     if (!normalized) return null;
 
-    const candidatePathList = normalized.toLowerCase().endsWith(".md") ? [normalized] : [normalized, `${normalized}.md`];
+    const candidatePathList = normalized.toLowerCase().endsWith(".md")
+        ? [normalized]
+        : [normalized, `${normalized}.md`];
     const sourceIdList = activeSourceList.map((source) => source.id);
     const sourceById = new Map(activeSourceList.map((source) => [source.id, source]));
     const sourcePlaceholders = sourceIdList.map(() => "?").join(", ");
@@ -302,7 +304,10 @@ export function listKnowledgeNote(
     }));
 }
 
-export async function listKnowledgeNoteBySourceId(sourceId: number, prefix?: string): Promise<KnowledgeNoteSummaryResponse[]> {
+export async function listKnowledgeNoteBySourceId(
+    sourceId: number,
+    prefix?: string,
+): Promise<KnowledgeNoteSummaryResponse[]> {
     const conditionList = [eq(knowledgeNoteTable.sourceId, sourceId)];
     const [source] = await db
         .select({ id: knowledgeSourceTable.id, name: knowledgeSourceTable.name })
@@ -335,8 +340,7 @@ export function buildKnowledgePrompt(sourceList: KnowledgeSource[]): string {
     if (sourceList.length === 0) return "";
     const lineList = sourceList.map((source) => {
         const description = source.description?.trim() ? ` - ${source.description.trim()}` : "";
-        const sourceLabel =
-            source.sourceType === "external_rag" ? "(external RAG)" : `(${source.noteCount} notes)`;
+        const sourceLabel = source.sourceType === "external_rag" ? "(external RAG)" : `(${source.noteCount} notes)`;
         return `- ${JSON.stringify(source.name)} ${sourceLabel}${description}`;
     });
 
@@ -363,11 +367,9 @@ export type PullRequestKnowledgeInput = {
 };
 
 const SYSTEM_PATH_PREFIX_LIST = ["/usr/", "/etc/", "/var/", "/tmp/", "/bin/", "/dev/", "/proc/", "/opt/", "/lib/"];
-const FILE_EXTENSION_SKIP_PATTERN = /\.(php|ts|tsx|js|jsx|mjs|cjs|json|md|css|scss|html|vue|svelte|yml|yaml|sql|xml|txt|env|lock|png|jpg|jpeg|gif|svg|webp|pdf)$/i;
-const SIGNAL_PHRASE_LIST = [
-    "integrationauth",
-    "authorization bearer",
-];
+const FILE_EXTENSION_SKIP_PATTERN =
+    /\.(php|ts|tsx|js|jsx|mjs|cjs|json|md|css|scss|html|vue|svelte|yml|yaml|sql|xml|txt|env|lock|png|jpg|jpeg|gif|svg|webp|pdf)$/i;
+const SIGNAL_PHRASE_LIST = ["integrationauth", "authorization bearer"];
 
 function normalizeRouteCandidate(rawPath: string): string {
     return rawPath.replace(/\/+$/, "");
@@ -529,7 +531,10 @@ export async function prefetchPullRequestKnowledge(
 ): Promise<KnowledgeSearchResultResponse[]> {
     if (sourceList.length === 0) return [];
 
-    const maxHitCount = Math.max(1, Math.min(options.maxHitCount ?? PREFETCH_MAX_CHUNK_COUNT, PREFETCH_MAX_CHUNK_COUNT));
+    const maxHitCount = Math.max(
+        1,
+        Math.min(options.maxHitCount ?? PREFETCH_MAX_CHUNK_COUNT, PREFETCH_MAX_CHUNK_COUNT),
+    );
     const maxCharCount = Math.max(
         PREFETCH_HEADER.length + PREFETCH_FOOTER.length + 128,
         Math.min(options.maxCharCount ?? PREFETCH_MAX_CHAR_COUNT, PREFETCH_MAX_CHAR_COUNT),
@@ -646,7 +651,10 @@ export async function prefetchPullRequestKnowledge(
 
             const settledList = await Promise.allSettled(taskList);
             const groupList = settledList
-                .filter((settled): settled is PromiseFulfilledResult<KnowledgeSearchResultResponse[]> => settled.status === "fulfilled")
+                .filter(
+                    (settled): settled is PromiseFulfilledResult<KnowledgeSearchResultResponse[]> =>
+                        settled.status === "fulfilled",
+                )
                 .map((settled) => settled.value);
             semanticPool.push(...mergeRankedHitList(groupList, maxHitCount));
         }

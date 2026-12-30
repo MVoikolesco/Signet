@@ -744,12 +744,7 @@ if (process.env.PROVAL_XAI_TEST_CHILD !== "1") {
                     actorResponse,
                     true,
                 );
-                const startCreate = await service.start(
-                    `owner-create-${action}`,
-                    input,
-                    actorResponse,
-                    true,
-                );
+                const startCreate = await service.start(`owner-create-${action}`, input, actorResponse, true);
 
                 const beforeCount = db.select().from(modelProviderTable).all().length;
                 if (action === "demote") {

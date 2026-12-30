@@ -13,16 +13,7 @@
         disabled?: boolean;
         class?: string;
     }
-    let {
-        label,
-        description,
-        selected,
-        onclick,
-        children,
-        icon,
-        disabled = false,
-        class: className,
-    }: Props = $props();
+    let { label, description, selected, onclick, children, icon, disabled = false, class: className }: Props = $props();
 </script>
 
 <button

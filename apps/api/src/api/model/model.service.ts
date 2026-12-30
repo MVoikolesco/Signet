@@ -87,10 +87,7 @@ export class ModelProviderService {
         return rows[0];
     }
 
-    public async create(
-        data: ModelProviderCreateInput,
-        createdByUserId: string | null = null,
-    ): Promise<ModelProvider> {
+    public async create(data: ModelProviderCreateInput, createdByUserId: string | null = null): Promise<ModelProvider> {
         const input = z
             .object({
                 provider: providerSchema,

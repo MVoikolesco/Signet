@@ -316,7 +316,11 @@ export class OAuthService {
 
                     let actorResponse: UserResponse | null = null;
                     if (attempt.createdByUserId !== null) {
-                        const actor = db.select().from(userTable).where(eq(userTable.id, attempt.createdByUserId)).get();
+                        const actor = db
+                            .select()
+                            .from(userTable)
+                            .where(eq(userTable.id, attempt.createdByUserId))
+                            .get();
                         if (!actor || (actor.role !== "admin" && actor.role !== "maintainer")) {
                             void this.revokeCredential(credential, authMethod);
                             throw new OAuthError("Forbidden", 403);

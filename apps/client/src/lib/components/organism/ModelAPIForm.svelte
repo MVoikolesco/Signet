@@ -290,7 +290,12 @@
     <Card title="Provider" shadow spaceY>
         <FormField label="Display Name" description="A label for this LLM connection">
             {#snippet children({ id })}
-                <InputText {id} name="label" placeholder="OpenRouter Production" bind:value={label} disabled={readOnly} />
+                <InputText
+                    {id}
+                    name="label"
+                    placeholder="OpenRouter Production"
+                    bind:value={label}
+                    disabled={readOnly} />
             {/snippet}
         </FormField>
 
@@ -392,17 +397,32 @@
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <FormField label="5 Hour">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="Off" bind:value={earlyLimitFiveHourPercent} numeric disabled={readOnly} />
+                    <InputText
+                        {id}
+                        placeholder="Off"
+                        bind:value={earlyLimitFiveHourPercent}
+                        numeric
+                        disabled={readOnly} />
                 {/snippet}
             </FormField>
             <FormField label="Weekly">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="Off" bind:value={earlyLimitWeeklyPercent} numeric disabled={readOnly} />
+                    <InputText
+                        {id}
+                        placeholder="Off"
+                        bind:value={earlyLimitWeeklyPercent}
+                        numeric
+                        disabled={readOnly} />
                 {/snippet}
             </FormField>
             <FormField label="Monthly">
                 {#snippet children({ id })}
-                    <InputText {id} placeholder="Off" bind:value={earlyLimitMonthlyPercent} numeric disabled={readOnly} />
+                    <InputText
+                        {id}
+                        placeholder="Off"
+                        bind:value={earlyLimitMonthlyPercent}
+                        numeric
+                        disabled={readOnly} />
                 {/snippet}
             </FormField>
         </div>

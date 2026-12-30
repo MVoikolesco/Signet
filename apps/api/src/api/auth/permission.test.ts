@@ -7,12 +7,8 @@ import type { AuthVariables } from "./auth.middleware.js";
 process.env.DB_FILE_NAME = ":memory:";
 
 const { authService } = await import("./auth.service.js");
-const {
-    canEditOwnedResource,
-    getAllowedApiScopeList,
-    isScopeAllowedForRole,
-    requireRole,
-} = await import("./permission.js");
+const { canEditOwnedResource, getAllowedApiScopeList, isScopeAllowedForRole, requireRole } =
+    await import("./permission.js");
 
 function makeUser(id: string, role: UserRole): UserResponse {
     return {

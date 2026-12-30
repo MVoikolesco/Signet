@@ -79,12 +79,14 @@ export async function loadRepositoryProvider(repositoryId: number): Promise<Prov
 }
 
 export async function loadRepositoryPage(id: string): Promise<RepositoryPageData> {
-    const [repositoryResponse, modelListResponse, botUsernameResponse, knowledgeSourceListResponse] = await Promise.all([
-        fetchApi(`/repository/${id}`),
-        fetchApi("/model-provider"),
-        fetchApi(`/repository/${id}/bot-username`),
-        fetchApi("/knowledge/source"),
-    ]);
+    const [repositoryResponse, modelListResponse, botUsernameResponse, knowledgeSourceListResponse] = await Promise.all(
+        [
+            fetchApi(`/repository/${id}`),
+            fetchApi("/model-provider"),
+            fetchApi(`/repository/${id}/bot-username`),
+            fetchApi("/knowledge/source"),
+        ],
+    );
 
     if (!repositoryResponse.ok) {
         throw error(404, "Repository not found");

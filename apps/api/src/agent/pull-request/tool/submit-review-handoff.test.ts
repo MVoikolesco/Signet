@@ -407,9 +407,9 @@ describe("submitReviewHandoffTool", () => {
             getReadPathSet: () => readPathSet,
         });
 
-        await expect(
-            tool.execute({ summary: "Unit summary.", findingList: [], goodPointList: [] }),
-        ).rejects.toThrow("src/a.ts, src/long.ts");
+        await expect(tool.execute({ summary: "Unit summary.", findingList: [], goodPointList: [] })).rejects.toThrow(
+            "src/a.ts, src/long.ts",
+        );
         expect(reviewHandoffList).toHaveLength(0);
 
         // Second attempt proceeds even if files remain unread so loops cannot stall.

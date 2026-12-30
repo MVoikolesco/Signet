@@ -96,15 +96,15 @@
     const customUrlChanged = $derived(
         Boolean(
             engine.hasCustomApiKey &&
-                savedCustomBaseUrlNormalized !== null &&
-                currentCustomBaseUrlNormalized !== savedCustomBaseUrlNormalized,
+            savedCustomBaseUrlNormalized !== null &&
+            currentCustomBaseUrlNormalized !== savedCustomBaseUrlNormalized,
         ),
     );
     const willKeepSavedCustomKey = $derived(
         Boolean(
             engine.hasCustomApiKey &&
-                savedCustomBaseUrlNormalized !== null &&
-                currentCustomBaseUrlNormalized === savedCustomBaseUrlNormalized,
+            savedCustomBaseUrlNormalized !== null &&
+            currentCustomBaseUrlNormalized === savedCustomBaseUrlNormalized,
         ),
     );
 
@@ -589,11 +589,14 @@
                         </p>
                     </div>
                 </div>
-                <div class="rounded-lg border border-border border-l-2 border-l-primary bg-background/40 px-3.5 py-2.5 text-xs text-muted-foreground">
-                    This tab applies <span class="font-medium text-foreground">only</span> to files inside
-                    <span class="font-medium text-foreground">Knowledge Files</span>. Endpoints inside
-                    <span class="font-medium text-foreground">External RAG</span> are queried directly over HTTP and
-                    ignore local vectors.
+                <div
+                    class="rounded-lg border border-l-2 border-border border-l-primary bg-background/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                    This tab applies <span class="font-medium text-foreground">only</span>
+                    to files inside
+                    <span class="font-medium text-foreground">Knowledge Files</span>
+                    . Endpoints inside
+                    <span class="font-medium text-foreground">External RAG</span>
+                    are queried directly over HTTP and ignore local vectors.
                 </div>
             </div>
         </Card>

@@ -63,7 +63,10 @@ function isPathInsideRoot(candidateRealPath: string, rootRealPath: string): bool
     return candidateRealPath.startsWith(prefix);
 }
 
-async function runGitCommand(args: string[], options: { cwd?: string } = {}): Promise<{ stdout: string; stderr: string }> {
+async function runGitCommand(
+    args: string[],
+    options: { cwd?: string } = {},
+): Promise<{ stdout: string; stderr: string }> {
     const proc = Bun.spawn(args, {
         cwd: options.cwd,
         stdout: "pipe",
@@ -179,7 +182,10 @@ async function resolveGitCloneCredential(
     dbInstance: typeof db,
 ): Promise<{ url: string; authHeader: string }> {
     const provider = source.provider;
-    const repositoryPath = source.repositoryPath?.trim().replace(/^\/+/, "").replace(/\.git$/i, "");
+    const repositoryPath = source.repositoryPath
+        ?.trim()
+        .replace(/^\/+/, "")
+        .replace(/\.git$/i, "");
     if (!provider || !repositoryPath) {
         throw new Error("Git knowledge source requires provider and repositoryPath");
     }
@@ -272,10 +278,9 @@ async function collectGitRepositoryFileList(
     try {
         await runGitCommand(["git", "init"], { cwd: tempDir });
         await runGitCommand(["git", "remote", "add", "origin", url], { cwd: tempDir });
-        await runGitCommand(
-            ["git", "-c", `http.extraHeader=${authHeader}`, "fetch", "--depth", "1", "origin", ref],
-            { cwd: tempDir },
-        );
+        await runGitCommand(["git", "-c", `http.extraHeader=${authHeader}`, "fetch", "--depth", "1", "origin", ref], {
+            cwd: tempDir,
+        });
         await runGitCommand(["git", "checkout", "--force", "FETCH_HEAD"], { cwd: tempDir });
         if (!headSha) {
             const rev = await runGitCommand(["git", "rev-parse", "HEAD"], { cwd: tempDir });
@@ -331,7 +336,9 @@ async function runSyncKnowledgeSource(
                 source.includePathList,
                 source.excludePathList,
                 source.extensionList,
-                deps.localRootAllowlist === undefined ? (process.env.KNOWLEDGE_LOCAL_ROOT ?? null) : deps.localRootAllowlist,
+                deps.localRootAllowlist === undefined
+                    ? (process.env.KNOWLEDGE_LOCAL_ROOT ?? null)
+                    : deps.localRootAllowlist,
             );
         } else {
             const collected = await collectGitRepositoryFileList(source, Boolean(options.force), dbInstance);
@@ -394,9 +401,7 @@ async function runSyncKnowledgeSource(
             const activeConfigHash = engineRow?.indexed_config_hash ?? null;
 
             const existingRowList = sqliteClient
-                .query(
-                    "SELECT id, path, title, content_hash, link_list FROM knowledge_note WHERE source_id = ?",
-                )
+                .query("SELECT id, path, title, content_hash, link_list FROM knowledge_note WHERE source_id = ?")
                 .all(sourceId) as ExistingNoteRow[];
             const existingByPath = new Map(existingRowList.map((row) => [row.path, row]));
 
@@ -505,7 +510,14 @@ async function runSyncKnowledgeSource(
                     existing.link_list !== note.linkListJson ||
                     existing.title !== note.title;
                 if (changed) {
-                    updateNoteStmt.run(note.title, note.content, note.contentHash, note.linkListJson, nowUnix, existing.id);
+                    updateNoteStmt.run(
+                        note.title,
+                        note.content,
+                        note.contentHash,
+                        note.linkListJson,
+                        nowUnix,
+                        existing.id,
+                    );
                     replaceNoteChunkList(existing.id, note);
                     updatedCount += 1;
                 }
@@ -631,7 +643,11 @@ export async function syncMatchingGitKnowledgeSourceList(
     deps: SyncDependencies = {},
 ): Promise<void> {
     const dbInstance = deps.dbInstance ?? db;
-    const targetPath = repositoryPath.trim().toLowerCase().replace(/^\/+/, "").replace(/\.git$/i, "");
+    const targetPath = repositoryPath
+        .trim()
+        .toLowerCase()
+        .replace(/^\/+/, "")
+        .replace(/\.git$/i, "");
     const targetBranch = branch.trim();
     if (!targetPath || !targetBranch) return;
 
@@ -643,7 +659,11 @@ export async function syncMatchingGitKnowledgeSourceList(
     for (const source of sourceList) {
         if (source.sourceType !== "git_repository") continue;
         if (source.provider !== provider) continue;
-        const sourcePath = (source.repositoryPath ?? "").trim().toLowerCase().replace(/^\/+/, "").replace(/\.git$/i, "");
+        const sourcePath = (source.repositoryPath ?? "")
+            .trim()
+            .toLowerCase()
+            .replace(/^\/+/, "")
+            .replace(/\.git$/i, "");
         if (sourcePath !== targetPath) continue;
         if ((source.branch.trim() || "main") !== targetBranch) continue;
         void syncKnowledgeSource(source.id, { force: false }, deps);

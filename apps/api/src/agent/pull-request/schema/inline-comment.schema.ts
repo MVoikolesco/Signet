@@ -11,8 +11,18 @@ export const singleLinePositionSchema = z.object({
 
 export const multiLineEndpointSchema = z.object({
     type: z.enum(["old", "new"]),
-    newLine: z.coerce.number().int().min(1).optional().describe("1-based line on the new file. Required when type is new."),
-    oldLine: z.coerce.number().int().min(1).optional().describe("1-based line on the old file. Required when type is old."),
+    newLine: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe("1-based line on the new file. Required when type is new."),
+    oldLine: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .optional()
+        .describe("1-based line on the old file. Required when type is old."),
 });
 
 export const multiLinePositionSchema = z.object({

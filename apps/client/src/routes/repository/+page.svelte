@@ -88,7 +88,8 @@
     {:else}
         <div class={selectMode && selectedIdList.length > 0 ? "pb-20" : ""}>
             {#if selectMode}
-                <div class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5">
+                <div
+                    class="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card px-4 py-2.5">
                     <span class="text-sm text-muted-foreground">
                         <span class="font-medium text-foreground">{selectedIdList.length}</span>
                         of {data.repositoryList.length} selected
@@ -187,7 +188,7 @@
         {#if canManage && selectMode && selectedIdList.length > 0}
             <div
                 class="fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-border bg-popover px-4 py-2.5 text-popover-foreground shadow-lg">
-                <span class="whitespace-nowrap text-sm font-medium text-foreground">
+                <span class="text-sm font-medium whitespace-nowrap text-foreground">
                     {selectedIdList.length} selected
                 </span>
                 <div class="h-4 w-px bg-border"></div>
