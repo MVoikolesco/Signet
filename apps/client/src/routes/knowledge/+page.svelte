@@ -312,7 +312,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="inline-flex h-8 items-center rounded-md border border-border px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-                API Docs (Swagger)
+                API Docs (Scalar)
             </a>
         </div>
 

@@ -30,7 +30,7 @@ import {
 import { getKnowledgeNote, listKnowledgeNoteBySourceId, searchKnowledge } from "../../knowledge/knowledge.service.js";
 import { syncKnowledgeSource } from "../../knowledge/source-sync.service.js";
 import { decrypt, encrypt } from "../../util/encrypt.js";
-import { knowledgeOpenApiSpec, renderKnowledgeSwaggerHtml } from "./knowledge.openapi.js";
+import { knowledgeOpenApiSpec, renderKnowledgeScalarHtml } from "./knowledge.openapi.js";
 
 const HEADER_NAME_PATTERN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const CONTROL_CHAR_PATTERN = /[\r\n\0]/;
@@ -1091,6 +1091,6 @@ export const getKnowledgeOpenApiController: Handler = (c) => {
     return c.json(knowledgeOpenApiSpec, 200);
 };
 
-export const getKnowledgeSwaggerDocsController: Handler = (c) => {
-    return c.html(renderKnowledgeSwaggerHtml(), 200);
+export const getKnowledgeDocsController: Handler = (c) => {
+    return c.html(renderKnowledgeScalarHtml(), 200);
 };
