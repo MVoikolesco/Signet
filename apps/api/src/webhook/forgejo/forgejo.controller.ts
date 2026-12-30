@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import { ForgejoProvider } from "../../git-provider/forgejo.js";
 import type { Access, ModelProvider, Repository } from "@proval/db";
+import { queueClosedDiscussionIngest } from "../../knowledge/discussion.service.js";
 import { log, logError } from "../../util/log.js";
 import { isBotMentioned, isReviewRequested, shouldSkipReplyWithoutMention } from "../../util/mention.js";
 import { isAllowedTargetBranch } from "../../util/allowed-target-branch.js";
@@ -166,6 +167,25 @@ const handleForgejoPullRequestWebhook = async (
     const action = payload.action;
     const pr = payload.pull_request;
     const prInfo = `[#${pr.number}]: ${pr.title}`;
+    if (action === "closed" && access.accessToken) {
+        const token = access.accessToken;
+        const [owner, repo] = payload.repository.full_name.split("/");
+        queueClosedDiscussionIngest(
+            repository,
+            {
+                itemType: "pull_request",
+                externalIid: pr.number,
+                state: pr.merged ? "merged" : "closed",
+                title: pr.title ?? null,
+                author: pr.user?.login ?? null,
+            },
+            () => new ForgejoProvider(access.baseUrl, token, owner, repo),
+        );
+        return new Response(JSON.stringify({ message: "Queued closed pull request for knowledge ingestion" }), {
+            status: 200,
+        });
+    }
+
     if (!repository.prEnabled || (repository.prReviewOnPush === "off" && !repository.prReviewOnReviewer)) {
         log(`Skipped: automatic review is off - ${prInfo}`, "Forgejo");
         return new Response(JSON.stringify({ message: "Skipped: automatic review is off" }), { status: 200 });
@@ -343,6 +363,25 @@ const handleForgejoIssuesWebhook = async (
 ) => {
     const issue = payload.issue;
     const issueInfo = `#${issue.number} ${issue.title}`;
+    if (payload.action === "closed" && access.accessToken) {
+        const token = access.accessToken;
+        const [owner, repo] = payload.repository.full_name.split("/");
+        queueClosedDiscussionIngest(
+            repository,
+            {
+                itemType: "issue",
+                externalIid: issue.number,
+                state: "closed",
+                title: issue.title ?? null,
+                author: issue.user?.login ?? null,
+            },
+            () => new ForgejoProvider(access.baseUrl, token, owner, repo),
+        );
+        return new Response(JSON.stringify({ message: "Queued closed issue for knowledge ingestion" }), {
+            status: 200,
+        });
+    }
+
     if (payload.action !== "opened") {
         log(`Skipped: action '${payload.action}' (${issueInfo})`, "Forgejo");
         return new Response(JSON.stringify({ message: `Skipped: action '${payload.action}'` }), {

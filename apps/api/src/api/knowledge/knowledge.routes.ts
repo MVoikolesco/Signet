@@ -7,6 +7,11 @@ import {
     findKnowledgeEngine,
     findKnowledgeNote,
     findKnowledgeSourceById,
+    getKnowledgeGraphController,
+    getKnowledgeOpenApiController,
+    getKnowledgeSwaggerDocsController,
+    ingestKnowledgeDiscussionController,
+    listKnowledgeDiscussionController,
     removeKnowledgeSource,
     searchKnowledgeController,
     testExternalRagCandidate,
@@ -27,7 +32,10 @@ knowledgeRouter.put("/engine", requireMaintainerOrAdmin, updateKnowledgeEngine);
 knowledgeRouter.post("/engine/test", requireMaintainerOrAdmin, testKnowledgeEngine);
 knowledgeRouter.post("/engine/reindex", requireMaintainerOrAdmin, triggerKnowledgeReindex);
 
+knowledgeRouter.get("/openapi.json", getKnowledgeOpenApiController);
+knowledgeRouter.get("/docs", getKnowledgeSwaggerDocsController);
 knowledgeRouter.get("/search", searchKnowledgeController);
+knowledgeRouter.get("/graph", getKnowledgeGraphController);
 knowledgeRouter.get("/source", findAllKnowledgeSource);
 knowledgeRouter.post("/source", requireMaintainerOrAdmin, createKnowledgeSource);
 // Register static test route before parameterized id route so Hono matches it first.
@@ -38,3 +46,5 @@ knowledgeRouter.delete("/source/:id", requireMaintainerOrAdmin, removeKnowledgeS
 knowledgeRouter.post("/source/:id/test", requireMaintainerOrAdmin, testKnowledgeSourceById);
 knowledgeRouter.post("/source/:id/sync", requireMaintainerOrAdmin, triggerKnowledgeSourceSync);
 knowledgeRouter.get("/source/:id/note", findKnowledgeNote);
+knowledgeRouter.get("/source/:id/discussion", listKnowledgeDiscussionController);
+knowledgeRouter.post("/source/:id/discussion", requireMaintainerOrAdmin, ingestKnowledgeDiscussionController);

@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import type Database from "bun:sqlite";
-import db, { ensureKnowledgeChunkFtsTable, type KnowledgeSource } from "@proval/db";
+import db, {
+    ensureKnowledgeChunkFtsTable,
+    isSqliteVecLoaded,
+    type KnowledgeSource,
+} from "@proval/db";
 import type { KnowledgeSearchResultResponse, KnowledgeWorkflow } from "@proval/types";
 import { logError } from "../util/log.js";
 import {
@@ -270,6 +274,23 @@ async function queryInternalVector(
         return { hitList: [], attempted: false };
     }
 
+    const sourceById = new Map(sourceList.map((source) => [source.id, source]));
+
+    if (isSqliteVecLoaded(sqliteClient)) {
+        const vecHitList = queryInternalVectorWithSqliteVec(
+            sqliteClient,
+            sourceIdList,
+            sourceById,
+            queryEmbedding.vector,
+            endpoint.configHash,
+            expectedDimension,
+            candidateLimit,
+        );
+        if (vecHitList !== null) {
+            return { hitList: vecHitList, attempted: true };
+        }
+    }
+
     const rowList = sqliteClient
         .query(
             `SELECT
@@ -291,7 +312,6 @@ async function queryInternalVector(
         )
         .all(...sourceIdList, endpoint.configHash, expectedDimension) as VectorCandidateRow[];
 
-    const sourceById = new Map(sourceList.map((source) => [source.id, source]));
     const scoredList: { row: VectorCandidateRow; score: number }[] = [];
 
     for (const row of rowList) {
@@ -334,6 +354,75 @@ async function queryInternalVector(
     });
 
     return { hitList, attempted: true };
+}
+
+function queryInternalVectorWithSqliteVec(
+    sqliteClient: Database,
+    sourceIdList: number[],
+    sourceById: Map<number, KnowledgeSource>,
+    queryVector: Float32Array,
+    configHash: string,
+    expectedDimension: number,
+    candidateLimit: number,
+): KnowledgeSearchResultResponse[] | null {
+    try {
+        const placeholders = sourceIdList.map(() => "?").join(", ");
+        const queryBlob = new Uint8Array(queryVector.buffer, queryVector.byteOffset, queryVector.byteLength);
+        const rowList = sqliteClient
+            .query(
+                `SELECT
+                    c.id AS chunk_id,
+                    n.id AS note_id,
+                    n.source_id AS source_id,
+                    n.path AS path,
+                    n.title AS title,
+                    c.heading_path AS heading_path,
+                    c.content AS content,
+                    n.link_list AS link_list,
+                    v.distance AS distance
+                 FROM knowledge_chunk_vec v
+                 INNER JOIN knowledge_chunk c ON c.id = v.chunk_id
+                 INNER JOIN knowledge_note n ON n.id = c.note_id
+                 WHERE v.embedding MATCH ?
+                   AND k = ?
+                   AND v.source_id IN (${placeholders})
+                   AND c.embedding_config_hash = ?
+                   AND c.embedding_dimension = ?
+                 ORDER BY v.distance ASC`,
+            )
+            .all(queryBlob, candidateLimit, ...sourceIdList, configHash, expectedDimension) as (Omit<
+            VectorCandidateRow,
+            "embedding"
+        > & { distance: number })[];
+
+        const hitList: KnowledgeSearchResultResponse[] = [];
+        for (const row of rowList) {
+            const similarity = 1 - Number(row.distance);
+            if (!Number.isFinite(similarity) || similarity < VECTOR_SIMILARITY_FLOOR) {
+                continue;
+            }
+            const source = sourceById.get(row.source_id);
+            hitList.push({
+                chunkId: row.chunk_id,
+                noteId: row.note_id,
+                sourceId: row.source_id,
+                sourceName: source?.name ?? "",
+                sourceType: source?.sourceType ?? "local_directory",
+                path: row.path,
+                title: row.title,
+                headingPath: row.heading_path,
+                content: row.content,
+                snippet: buildChunkSnippet(row.content),
+                score: similarity,
+                matchType: "vector",
+                linkList: parseLinkList(row.link_list),
+                url: null,
+            });
+        }
+        return hitList;
+    } catch {
+        return null;
+    }
 }
 
 function fuseInternalRrf(
