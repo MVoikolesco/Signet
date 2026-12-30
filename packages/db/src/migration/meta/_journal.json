@@ -477,6 +477,13 @@
       "when": 1798635284760,
       "tag": "0067_secret_spacker_dave",
       "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1798652691757,
+      "tag": "0068_knowledge_discussion",
+      "breakpoints": true
     }
   ]
 }

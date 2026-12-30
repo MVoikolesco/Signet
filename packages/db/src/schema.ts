@@ -359,7 +359,7 @@ export const knowledgeSourceTable = sqliteTable("knowledge_source", {
     id: integer().primaryKey({ autoIncrement: true }),
     name: text().notNull().unique(),
     description: text(),
-    sourceType: text({ enum: ["git_repository", "local_directory", "external_rag"] }).notNull(),
+    sourceType: text({ enum: ["git_repository", "local_directory", "external_rag", "git_discussion"] }).notNull(),
     enabled: integer({ mode: "boolean" }).notNull().default(true),
     isGlobalDefault: integer({ mode: "boolean" }).notNull().default(true),
     enabledForPrReview: integer({ mode: "boolean" }).notNull().default(true),
@@ -471,3 +471,44 @@ export const repositoryKnowledgeSourceTable = sqliteTable(
     },
     (table) => [uniqueIndex("repository_knowledge_source_uidx").on(table.repositoryId, table.sourceId)],
 );
+
+export type KnowledgeDiscussionCommentJson = {
+    id: string;
+    author: string | null;
+    body: string;
+    createdAt: string | null;
+    updatedAt: string | null;
+    path?: string | null;
+    line?: number | null;
+};
+
+export const knowledgeDiscussionTable = sqliteTable(
+    "knowledge_discussion",
+    {
+        id: integer().primaryKey({ autoIncrement: true }),
+        sourceId: integer()
+            .notNull()
+            .references(() => knowledgeSourceTable.id, { onDelete: "cascade" }),
+        repositoryId: integer().references(() => repositoryTable.id, { onDelete: "set null" }),
+        itemType: text({ enum: ["issue", "pull_request"] }).notNull(),
+        externalIid: integer().notNull(),
+        title: text().notNull(),
+        state: text({ enum: ["open", "closed", "merged"] }).notNull(),
+        author: text(),
+        url: text(),
+        labelList: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+        filePathList: text({ mode: "json" }).$type<string[]>().notNull().default([]),
+        body: text().notNull().default(""),
+        commentList: text({ mode: "json" }).$type<KnowledgeDiscussionCommentJson[]>().notNull().default([]),
+        rawHash: text().notNull(),
+        distilledNoteId: integer().references(() => knowledgeNoteTable.id, { onDelete: "set null" }),
+        externalUpdatedAt: integer({ mode: "timestamp" }),
+        ...timeStamp,
+    },
+    (table) => [
+        uniqueIndex("knowledge_discussion_source_item_uidx").on(table.sourceId, table.itemType, table.externalIid),
+        index("knowledge_discussion_repository_id_idx").on(table.repositoryId),
+    ],
+);
+export type KnowledgeDiscussion = typeof knowledgeDiscussionTable.$inferSelect;
+export type KnowledgeDiscussionInsert = typeof knowledgeDiscussionTable.$inferInsert;
