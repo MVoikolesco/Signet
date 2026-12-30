@@ -92,8 +92,8 @@ export const knowledgeOpenApiSpec = {
         },
         "/docs": {
             get: {
-                summary: "Swagger UI documentation",
-                responses: { "200": { description: "HTML page hosting Swagger UI" } },
+                summary: "Scalar API reference documentation",
+                responses: { "200": { description: "HTML page hosting Scalar API reference" } },
             },
         },
         "/engine": {
@@ -216,24 +216,19 @@ export const knowledgeOpenApiSpec = {
     },
 } as const;
 
-export function renderKnowledgeSwaggerHtml(): string {
+export function renderKnowledgeScalarHtml(): string {
     return `<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Signet Knowledge API Docs</title>
-    <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css" />
 </head>
 <body>
-    <div id="swagger-ui"></div>
-    <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-    <script>
-        window.ui = SwaggerUIBundle({
-            url: "/api/knowledge/openapi.json",
-            dom_id: "#swagger-ui",
-        });
-    </script>
+    <script
+        id="api-reference"
+        data-url="/api/knowledge/openapi.json"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@scalar/api-reference"></script>
 </body>
 </html>`;
 }

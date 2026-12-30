@@ -7,9 +7,9 @@ import {
     findKnowledgeEngine,
     findKnowledgeNote,
     findKnowledgeSourceById,
+    getKnowledgeDocsController,
     getKnowledgeGraphController,
     getKnowledgeOpenApiController,
-    getKnowledgeSwaggerDocsController,
     ingestKnowledgeDiscussionController,
     listKnowledgeDiscussionController,
     removeKnowledgeSource,
@@ -33,7 +33,7 @@ knowledgeRouter.post("/engine/test", requireMaintainerOrAdmin, testKnowledgeEngi
 knowledgeRouter.post("/engine/reindex", requireMaintainerOrAdmin, triggerKnowledgeReindex);
 
 knowledgeRouter.get("/openapi.json", getKnowledgeOpenApiController);
-knowledgeRouter.get("/docs", getKnowledgeSwaggerDocsController);
+knowledgeRouter.get("/docs", getKnowledgeDocsController);
 knowledgeRouter.get("/search", searchKnowledgeController);
 knowledgeRouter.get("/graph", getKnowledgeGraphController);
 knowledgeRouter.get("/source", findAllKnowledgeSource);
